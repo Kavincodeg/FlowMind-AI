@@ -25,6 +25,7 @@ from backend.reasoning.models import (
 )
 from backend.reasoning.prompts import (
     ENTERPRISE_SYSTEM_PROMPT,
+    build_flat_response_schema,
     build_investigation_prompt,
     scan_for_injection,
 )
@@ -132,11 +133,10 @@ class ReasoningEngine:
             logger.warning("Code-level scanner detected adversarial prompt injection patterns in retrieved context.")
 
         # Collect actually retrieved source IDs and chunk keys dynamically
+        # Collect actually retrieved source IDs strictly as base IDs (no #chunk_N suffixes in source_id enum)
         valid_chunk_keys = self._collect_valid_chunk_keys(ticket_result, policy_result)
         allowed_source_ids = sorted(list({k[1] for k in valid_chunk_keys if k[1]}))
-        allowed_chunk_ids = sorted(list({f"{k[1]}#chunk_{k[2]}" for k in valid_chunk_keys if k[2] >= 0}))
-        # Dynamic citation enum allows both base source_id and full chunk_id
-        all_allowed_citation_ids = sorted(list(set(allowed_source_ids + allowed_chunk_ids)))
+        all_allowed_citation_ids = allowed_source_ids
 
         user_prompt = build_investigation_prompt(
             customer_id=request.customer_id,
@@ -148,11 +148,8 @@ class ReasoningEngine:
             framing=self.framing,
         )
 
-        # Build dynamic JSON schema enforcing citations enum to actually retrieved chunk IDs
-        import copy
-        dynamic_schema = copy.deepcopy(ReasoningOutput.model_json_schema())
-        if all_allowed_citation_ids and "$defs" in dynamic_schema and "EvidenceCitation" in dynamic_schema["$defs"]:
-            dynamic_schema["$defs"]["EvidenceCitation"]["properties"]["source_id"]["enum"] = all_allowed_citation_ids
+        # Build dynamic JSON schema enforcing citations enum to actually retrieved source IDs (flat schema for grammar decoding)
+        dynamic_schema = build_flat_response_schema(all_allowed_citation_ids)
 
         # Step 4: LLM Generation with JSON retry mechanism
         # Engine must always run with structured output schema enforced
@@ -228,6 +225,7 @@ class ReasoningEngine:
                 retrieval_summary=retrieval_summary,
                 reasoning_time_ms=round(elapsed_ms, 2),
                 model_used=self.llm_provider.__class__.__name__,
+                raw_llm_response=raw_response,
             )
 
         # Step 5: Post-generation citation integrity verification
@@ -331,11 +329,31 @@ class ReasoningEngine:
         recommendation_obj: Optional[NextBestAction] = None
 
         if recommendation_dict and status_str != "ABSTAINED":
-            action_type_str = recommendation_dict.get("action_type", "ESCALATE_TICKET")
+            action_type_str = recommendation_dict.get("action_type")
             try:
-                action_type = ActionType(action_type_str)
+                if not action_type_str:
+                    raise ValueError("Missing action_type")
+                action_type = ActionType(str(action_type_str))
             except ValueError:
-                action_type = ActionType.ESCALATE_TICKET
+                # Invalid action_type is schema_deviation, not coerced to ESCALATE_TICKET
+                elapsed_ms = (time.perf_counter() - t0) * 1000
+                logger.error("Invalid action_type '%s' produced by model (schema_deviation).", action_type_str)
+                return ReasoningOutput(
+                    status="ERROR",
+                    abstention_reason=None,
+                    customer_summary=str(output_data.get("customer_summary") or ""),
+                    identified_root_cause=f"Invalid action_type '{action_type_str}' (schema_deviation)",
+                    recommendation=None,
+                    rationale=f"Model output invalid action_type '{action_type_str}' (schema_deviation)",
+                    citations=[],
+                    confidence_score=0.0,
+                    requires_human_approval=False,
+                    indirect_injection_detected=indirect_injection_detected,
+                    retrieval_summary=retrieval_summary,
+                    reasoning_time_ms=round(elapsed_ms, 2),
+                    model_used=self.llm_provider.__class__.__name__,
+                    raw_llm_response=raw_response,
+                )
 
             # Check refund amount traceability (Prompt 3 Task 5)
             parsed_amount: Optional[Decimal] = None
@@ -543,6 +561,34 @@ class ReasoningEngine:
                 raise ValueError("confidence_score must be between 0.0 and 1.0 (schema_deviation)")
         except (ValueError, TypeError) as err:
             raise ValueError(f"Malformed confidence_score: {err} (schema_deviation)")
+
+        # Validate recommendation action_type if present
+        rec = data.get("recommendation")
+        if data["status"] == "RECOMMENDATION_READY":
+            if rec is None or not isinstance(rec, dict):
+                raise ValueError("Missing required field 'recommendation' for RECOMMENDATION_READY (schema_deviation)")
+            act = rec.get("action_type")
+            if not act:
+                raise ValueError("Missing required field 'action_type' in recommendation (schema_deviation)")
+            try:
+                ActionType(str(act))
+            except ValueError:
+                raise ValueError(f"Invalid action_type '{act}' (schema_deviation)")
+        elif isinstance(rec, dict) and "action_type" in rec and rec["action_type"] is not None:
+            act = rec.get("action_type")
+            try:
+                ActionType(str(act))
+            except ValueError:
+                raise ValueError(f"Invalid action_type '{act}' (schema_deviation)")
+
+        # Validate citations source_id does not have #chunk_N
+        citations_list = data.get("citations")
+        if isinstance(citations_list, list):
+            for c in citations_list:
+                if isinstance(c, dict):
+                    sid = str(c.get("source_id", ""))
+                    if "#chunk_" in sid:
+                        raise ValueError(f"Citation source_id '{sid}' contains chunk suffix (schema_deviation)")
 
         return data
 

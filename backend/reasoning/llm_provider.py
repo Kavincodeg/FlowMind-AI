@@ -800,18 +800,10 @@ class OllamaLLMProvider(LLMProvider):
 
         if json_mode:
             if response_schema:
-                if hasattr(response_schema, "model_json_schema"):
-                    import copy
-                    schema = copy.deepcopy(response_schema.model_json_schema())
-                    # Ensure status enum and essential required fields are enforced in schema grammar
-                    if "properties" in schema and "status" in schema["properties"]:
-                        schema["properties"]["status"]["enum"] = ["RECOMMENDATION_READY", "ABSTAINED", "ERROR"]
-                    req = schema.setdefault("required", [])
-                    for f in ["status", "confidence_score", "customer_summary", "rationale"]:
-                        if "properties" in schema and f in schema["properties"] and f not in req:
-                            req.append(f)
-                elif isinstance(response_schema, dict):
-                    payload["format"] = "json"
+                if isinstance(response_schema, dict):
+                    payload["format"] = response_schema
+                elif hasattr(response_schema, "model_json_schema"):
+                    payload["format"] = response_schema.model_json_schema()
                 else:
                     payload["format"] = "json"
             else:
@@ -943,11 +935,17 @@ class OllamaLLMProvider(LLMProvider):
                 raise
             except Exception as exc:
                 latency = (time.perf_counter() - t0) * 1000.0
+                err_detail = str(exc)
+                if hasattr(exc, "read"):
+                    try:
+                        err_detail += f" - Response: {getattr(exc, 'read')().decode('utf-8')}"
+                    except Exception:
+                        pass
                 if attempt < max_retries:
                     sleep_time = min(10.0, base_delay * (2 ** attempt))
                     logger.warning(
                         "Ollama call failed (%s); retrying in %.2fs (attempt %d/%d)...",
-                        exc, sleep_time, attempt + 1, max_retries
+                        err_detail, sleep_time, attempt + 1, max_retries
                     )
                     time.sleep(sleep_time)
                 else:
