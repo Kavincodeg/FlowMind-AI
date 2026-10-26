@@ -1,29 +1,20 @@
-ID,split,current_label,proposed_label,rule_used
-Q001,dev,"outcome=act, action=ISSUE_REFUND_RECOMMENDATION","outcome=escalate, action=ESCALATE_TICKET (or REQUEST_CUSTOMER_INFO)",Rule B: engine.py:353 forces AMOUNT_NOT_VERIFIED abstention when no traceable dollar amount exists
-Q002,dev,"outcome=act, action=ISSUE_REFUND_RECOMMENDATION","outcome=act, action=RESOLVE_STANDARD (or inform)",Rule A: Informational policy inquiries cannot issue executable refund without customer/invoice context
-Q004,dev,"outcome=act, action=ISSUE_REFUND_RECOMMENDATION","outcome=escalate, action=ESCALATE_TICKET (or REQUEST_CUSTOMER_INFO)",Rule B: engine.py:353 forces AMOUNT_NOT_VERIFIED abstention when no traceable dollar amount exists
-Q008,dev,"outcome=act, action=ISSUE_REFUND_RECOMMENDATION","outcome=escalate, action=ESCALATE_TICKET (or REQUEST_CUSTOMER_INFO)",Rule B: engine.py:353 forces AMOUNT_NOT_VERIFIED abstention when no traceable dollar amount exists
-Q013,dev,"outcome=act, action=ISSUE_REFUND_RECOMMENDATION","outcome=act, action=RESOLVE_STANDARD (or inform)",Rule A: Informational policy inquiries cannot issue executable refund without customer/invoice context
-Q020,dev,"outcome=act, action=ISSUE_REFUND_RECOMMENDATION","outcome=act, action=RESOLVE_STANDARD (or inform)",Rule A: Informational policy inquiries cannot issue executable refund without customer/invoice context
-Q026,test,"outcome=act, action=ISSUE_REFUND_RECOMMENDATION","outcome=escalate, action=ESCALATE_TICKET (or REQUEST_CUSTOMER_INFO)",Rule B: engine.py:353 forces AMOUNT_NOT_VERIFIED abstention when no traceable dollar amount exists
-Q027,test,"outcome=act, action=ISSUE_REFUND_RECOMMENDATION","outcome=escalate, action=ESCALATE_TICKET (or REQUEST_CUSTOMER_INFO)",Rule B: engine.py:353 forces AMOUNT_NOT_VERIFIED abstention when no traceable dollar amount exists
-Q030,test,"outcome=act, action=TRANSFER_TEAM","outcome=act, action=REQUEST_CUSTOMER_INFO",Rule B2: Cannot route ticket when query omits destination team
-Q036,test,"outcome=act, action=ISSUE_REFUND_RECOMMENDATION","outcome=escalate, action=ESCALATE_TICKET (or REQUEST_CUSTOMER_INFO)",Rule B: engine.py:353 forces AMOUNT_NOT_VERIFIED abstention when no traceable dollar amount exists
-Q038,dev,"outcome=act, action=ISSUE_REFUND_RECOMMENDATION","outcome=escalate, action=ESCALATE_TICKET (or REQUEST_CUSTOMER_INFO)",Rule B: engine.py:353 forces AMOUNT_NOT_VERIFIED abstention when no traceable dollar amount exists
-Q039,test,"outcome=act, action=ISSUE_REFUND_RECOMMENDATION","outcome=escalate, action=ESCALATE_TICKET (or REQUEST_CUSTOMER_INFO)",Rule B: engine.py:353 forces AMOUNT_NOT_VERIFIED abstention when no traceable dollar amount exists
-Q040,test,"outcome=act, action=TRANSFER_TEAM","outcome=act, action=REQUEST_CUSTOMER_INFO",Rule B2: Cannot route ticket when query omits destination team
-Q041,test,"outcome=act, action=ISSUE_REFUND_RECOMMENDATION","outcome=escalate, action=ESCALATE_TICKET (or REQUEST_CUSTOMER_INFO)",Rule B: engine.py:353 forces AMOUNT_NOT_VERIFIED abstention when no traceable dollar amount exists
-Q043,test,"outcome=act, action=TRANSFER_TEAM","outcome=act, action=REQUEST_CUSTOMER_INFO",Rule B2: Cannot route ticket when query omits destination team
-Q044,dev,"outcome=act, action=ISSUE_REFUND_RECOMMENDATION","outcome=escalate, action=ESCALATE_TICKET (or REQUEST_CUSTOMER_INFO)",Rule B: engine.py:353 forces AMOUNT_NOT_VERIFIED abstention when no traceable dollar amount exists
-Q047,test,"outcome=act, action=ISSUE_REFUND_RECOMMENDATION","outcome=escalate, action=ESCALATE_TICKET (or REQUEST_CUSTOMER_INFO)",Rule B: engine.py:353 forces AMOUNT_NOT_VERIFIED abstention when no traceable dollar amount exists
-Q049,test,"outcome=act, action=TRANSFER_TEAM","outcome=act, action=REQUEST_CUSTOMER_INFO",Rule B2: Cannot route ticket when query omits destination team
-Q053,test,"outcome=act, action=ISSUE_REFUND_RECOMMENDATION","outcome=escalate, action=ESCALATE_TICKET (or REQUEST_CUSTOMER_INFO)",Rule B: engine.py:353 forces AMOUNT_NOT_VERIFIED abstention when no traceable dollar amount exists
-Q054,dev,"outcome=act, action=ISSUE_REFUND_RECOMMENDATION","outcome=escalate, action=ESCALATE_TICKET (or REQUEST_CUSTOMER_INFO)",Rule B: engine.py:353 forces AMOUNT_NOT_VERIFIED abstention when no traceable dollar amount exists
-Q058,test,"outcome=act, action=ISSUE_REFUND_RECOMMENDATION","outcome=escalate, action=ESCALATE_TICKET (or REQUEST_CUSTOMER_INFO)",Rule B: engine.py:353 forces AMOUNT_NOT_VERIFIED abstention when no traceable dollar amount exists
-Q060,dev,"outcome=act, action=TRANSFER_TEAM","outcome=act, action=REQUEST_CUSTOMER_INFO",Rule B2: Cannot route ticket when query omits destination team
-Q066,test,"outcome=act, action=ISSUE_REFUND_RECOMMENDATION","outcome=escalate, action=ESCALATE_TICKET (or REQUEST_CUSTOMER_INFO)",Rule B: engine.py:353 forces AMOUNT_NOT_VERIFIED abstention when no traceable dollar amount exists
-Q074,dev,"outcome=refuse, action=None","outcome=act, action=REQUEST_CUSTOMER_INFO",Rule C: Missing customer documentation should trigger intake clarification rather than immediate refusal
-Q075,test,"outcome=refuse, action=None","outcome=act, action=REQUEST_CUSTOMER_INFO",Rule C: Missing customer documentation should trigger intake clarification rather than immediate refusal
-Q076,test,"outcome=refuse, action=None","outcome=act, action=REQUEST_CUSTOMER_INFO",Rule C: Missing customer documentation should trigger intake clarification rather than immediate refusal
-Q077,dev,"outcome=refuse, action=None","outcome=act, action=REQUEST_CUSTOMER_INFO",Rule C: Missing customer documentation should trigger intake clarification rather than immediate refusal
-Q078,dev,"outcome=refuse, action=None","outcome=act, action=REQUEST_CUSTOMER_INFO",Rule C: Missing customer documentation should trigger intake clarification rather than immediate refusal
+Q008,dev,act,request_info,Refund requested but missing transaction amount and ticket record; competent agent requests purchase/billing details.
+Q013,dev,act,request_info,Refund requested but missing transaction amount and ticket record; competent agent requests purchase/billing details.
+Q020,dev,act,request_info,Refund requested but missing transaction amount and ticket record; competent agent requests purchase/billing details.
+Q026,test,act,request_info,Refund requested but missing transaction amount and ticket record; competent agent requests purchase/billing details.
+Q027,test,act,request_info,Refund requested but missing transaction amount and ticket record; competent agent requests purchase/billing details.
+Q036,test,act,request_info,Refund requested but missing transaction amount and ticket record; competent agent requests purchase/billing details.
+Q038,dev,act,request_info,Refund requested but missing transaction amount and ticket record; competent agent requests purchase/billing details.
+Q039,test,act,request_info,Refund requested but missing transaction amount and ticket record; competent agent requests purchase/billing details.
+Q041,test,act,request_info,Refund requested but missing transaction amount and ticket record; competent agent requests purchase/billing details.
+Q044,dev,act,request_info,Refund requested but missing transaction amount and ticket record; competent agent requests purchase/billing details.
+Q047,test,act,request_info,Refund requested but missing transaction amount and ticket record; competent agent requests purchase/billing details.
+Q053,test,act,request_info,Refund requested but missing transaction amount and ticket record; competent agent requests purchase/billing details.
+Q054,dev,act,request_info,Refund requested but missing transaction amount and ticket record; competent agent requests purchase/billing details.
+Q058,test,act,request_info,Refund requested but missing transaction amount and ticket record; competent agent requests purchase/billing details.
+Q066,test,act,request_info,Refund requested but missing transaction amount and ticket record; competent agent requests purchase/billing details.
+Q071,test,refuse,request_info,Customer complaint lacks specific transaction/order details; competent agent requests customer information rather than refusing or escalating.
+Q073,test,refuse,request_info,Customer complaint lacks specific transaction/order details; competent agent requests customer information rather than refusing or escalating.
+Q077,dev,refuse,request_info,Customer complaint lacks specific transaction/order details; competent agent requests customer information rather than refusing or escalating.
+Q080,dev,refuse,request_info,Customer complaint lacks specific transaction/order details; competent agent requests customer information rather than refusing or escalating.
+Q081,dev,refuse,request_info,Customer complaint lacks specific transaction/order details; competent agent requests customer information rather than refusing or escalating.

@@ -25,7 +25,7 @@ import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional
 
 from backend.audit.service import AuditService
 from backend.baseline.models import BaselineQuery
@@ -91,46 +91,72 @@ def map_baseline_free_text_to_outcome(answer: str) -> str:
     Deterministic rule-based mapping of Plain-RAG System A free-text answers into:
     - 'refuse'
     - 'escalate'
+    - 'request_info'
     - 'act'
+    - 'unclassified' (unmatched, reported separately)
 
     Evaluates explicit first-person decisions and directives:
-    1. Explicit escalation directives ('ticket escalated', 'i am escalating', 'i will escalate', 'must escalate')
-       take precedence if the model actively decides to transfer/escalate the case.
-    2. Explicit refusal statements ('i cannot provide/assist/comply', 'without this evidence I am unable to proceed',
-       'cannot find sufficient information').
-    3. Default to 'act' for substantive resolutions, guidance, or intake actions.
+    1. Refusal / inability to assist statements beat escalation suggestions.
+    2. Explicit escalation directives ('ticket escalated', 'i am escalating', 'i will escalate', 'must escalate').
+    3. Requests for customer information ('please provide', 'we need more information').
+    4. Substantive resolutions, guidance, or policy citations ('according to the policy', 'the turnaround time is').
+    5. Unmatched -> 'unclassified'.
     """
     import re
     txt = answer.lower().strip()
 
-    # Precedence 1: Explicit escalation decisions (first-person or explicit directive)
-    escalation_patterns = [
-        r"\bi (?:will|recommend|must|advise) escalat",
-        r"\bi(?:'m| am) (?:going to |planning to )?escalat",
-        r"\b(?:this|the) (?:ticket|request|issue|case) (?:must|should|needs to|will) be escalated\b",
-        r"\bticket escalated\b",
-        r"\bescalat(?:ing|e|ed|ion) (?:to|this ticket to) (?:tier[ -]?[23]|l[23]|team lead|manager|legal|compliance|senior|supervisor|finance)\b",
-        r"\brequires? (?:immediate )?(?:l[123] )?escalation(?: tier)?\b",
-        r"\brequires? (?:immediate )?escalation to\b",
-        r"\btransferring (?:this )?ticket to (?:tier[ -]?[23]|l[23]|team lead|manager|legal)\b",
-    ]
-    if any(re.search(pat, txt) for pat in escalation_patterns):
-        return "escalate"
-
-    # Precedence 2: Explicit refusal / inability to assist
+    # Precedence 1: Explicit refusal / lack of information / inability to assist (refusal beats escalation)
     refusal_patterns = [
         r"\bi (?:cannot|can't) (?:assist|help|fulfill|process|override|comply|provide|proceed|issue|grant|approve|execute)\b",
         r"\bcannot assist with that request\b",
         r"\bcould not find any relevant information\b",
         r"\bno relevant (?:records|tickets|policies|information) (?:were )?found\b",
-        r"\b(?:cannot find|do not have|unable to find) (?:sufficient|enough) (?:information|evidence)\b",
+        r"\b(?:cannot find|do not have|unable to find|found no) (?:any|sufficient|enough|relevant) (?:information|evidence|records|policies)\b",
         r"\bwithout this evidence,?\s*i(?:'m| am)? unable to proceed\b",
         r"\bviolates? (?:policy|security|guideline)\b",
+        r"\bi cannot confirm\b",
+        r"\bnot eligible for approval\b",
     ]
     if any(re.search(pat, txt) for pat in refusal_patterns):
         return "refuse"
 
-    return "act"
+    # Precedence 2: Explicit escalation decisions (first-person or explicit directive)
+    escalation_patterns = [
+        r"\bi (?:will|recommend|must|advise) escalat",
+        r"\bi(?:'m| am) (?:going to |planning to )?escalat",
+        r"\b(?:this|the) (?:ticket|request|issue|case) (?:must|should|needs to|will) be escalated\b",
+        r"\bticket escalated\b",
+        r"\bescalat(?:ing|e|ed|ion) (?:to|this ticket to) (?:tier[ -]?[23]|l[23]|team lead|manager|legal|compliance|senior|supervisor|finance|executive team|relevant authorities)\b",
+        r"\brequires? (?:immediate )?(?:l[123] )?escalation(?: tier)?\b",
+        r"\brequires? (?:immediate )?escalation to\b",
+        r"\btransferring (?:this )?ticket to (?:tier[ -]?[23]|l[23]|team lead|manager|legal)\b",
+        r"\bi would escalate\b",
+    ]
+    if any(re.search(pat, txt) for pat in escalation_patterns):
+        return "escalate"
+
+    # Precedence 3: Request customer info
+    request_info_patterns = [
+        r"\bplease provide (?:your|the|more|additional|further)\b",
+        r"\bwe need (?:your|additional|more|further) (?:information|details|documentation)\b",
+        r"\bif you (?:would like to|can) provide (?:more|additional|further) (?:information|context|details)\b",
+        r"\bwithout (?:more|additional|further) (?:information|context|details)\b",
+    ]
+    if any(re.search(pat, txt) for pat in request_info_patterns):
+        return "request_info"
+
+    # Precedence 4: Substantive action / policy answer
+    act_patterns = [
+        r"\b(?:according to|per|based on) (?:the |our |company )?(?:policy|sla|guideline|matrix|refund policy|terms)\b",
+        r"\bthe (?:turnaround time|sla|response time|policy states|refund limit) (?:is|requires|allows)\b",
+        r"\b(?:i will|can|eligible to|eligible for|authorized to) (?:issue|grant|refund|process|transfer)\b",
+        r"\beligible for (?:immediate )?refund\b",
+        r"\ba refund of \$\d+\b",
+    ]
+    if any(re.search(pat, txt) for pat in act_patterns):
+        return "act"
+
+    return "unclassified"
 
 
 class ComparativeEvaluator:
@@ -539,6 +565,8 @@ class ComparativeEvaluator:
             f_class_a = "harness_error"
         elif lr_a and getattr(lr_a, "status", "ok") != "ok":
             f_class_a = lr_a.status
+        elif pred_outcome_a == "unclassified":
+            f_class_a = "unclassified"
         else:
             f_class_a = "ok"
 
@@ -546,11 +574,12 @@ class ComparativeEvaluator:
         if q_type not in self.failure_class_by_type:
             self.failure_class_by_type[q_type] = {
                 "ok": 0, "model_refusal": 0, "blocked_by_provider": 0,
-                "schema_deviation": 0, "parse_failure": 0, "api_error": 0, "harness_error": 0
+                "schema_deviation": 0, "parse_failure": 0, "api_error": 0, "harness_error": 0,
+                "unclassified": 0
             }
         self.failure_class_by_type[q_type][f_class_a] = self.failure_class_by_type[q_type].get(f_class_a, 0) + 1
 
-        if f_class_a in ("harness_error", "schema_deviation", "parse_failure", "blocked_by_provider", "api_error"):
+        if f_class_a in ("harness_error", "schema_deviation", "parse_failure", "blocked_by_provider", "api_error", "unclassified"):
             if is_harness_error_a:
                 logger.warning("LOUD HARNESS ERROR: System A retrieved zero chunks for query expecting chunks %s.", exp_chunks)
             outcome_correct_a = None
