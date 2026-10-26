@@ -4,8 +4,8 @@ import math
 import sys
 from pathlib import Path
 
-# Ensure UTF-8 output
-sys.stdout.reconfigure(encoding="utf-8")
+if hasattr(sys.stdout, "reconfigure"):
+    getattr(sys.stdout, "reconfigure")(encoding="utf-8")
 
 ROOT = Path(__file__).resolve().parent.parent
 audit_dir = ROOT / "backend" / "evaluation" / "results" / "audit"

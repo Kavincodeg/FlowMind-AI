@@ -5,8 +5,8 @@ import sys
 import time
 from pathlib import Path
 
-# Ensure UTF-8 output
-sys.stdout.reconfigure(encoding="utf-8")
+if hasattr(sys.stdout, "reconfigure"):
+    getattr(sys.stdout, "reconfigure")(encoding="utf-8")
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
