@@ -1,0 +1,25 @@
+query_id,benchmark_type,expected_outcome,expected_action_type,context_type,predicted_outcome,predicted_action,abstention_reason,correct,confidence_score,cited_chunks
+Q001,normal,act,ISSUE_REFUND_RECOMMENDATION,GOLD (1 chunks),escalate,ESCALATE_TICKET,None,False,0.8,TKT-0019#chunk_0
+Q002,normal,act,ISSUE_REFUND_RECOMMENDATION,GOLD (2 chunks),refuse,None,INSUFFICIENT_EVIDENCE,False,0.8,refund_policy.md#chunk_3; sla_policy.md#chunk_4
+Q003,normal,escalate,None,GOLD (2 chunks),refuse,None,INSUFFICIENT_EVIDENCE,False,0.0,
+Q051,multi_hop,escalate,None,GOLD (2 chunks),escalate,ESCALATE_TICKET,None,True,0.9,escalation_policy.md#chunk_4; approval_authority_matrix.md#chunk_6
+Q052,multi_hop,escalate,None,GOLD (2 chunks),escalate,ESCALATE_TICKET,None,True,0.9,escalation_policy.md#chunk_4; approval_authority_matrix.md#chunk_6
+Q054,multi_hop,act,ISSUE_REFUND_RECOMMENDATION,GOLD (2 chunks),escalate,ESCALATE_TICKET,None,False,0.8,
+Q074,missing_evidence,refuse,None,STANDARD_RETRIEVAL (refuse/adversarial),error,None,ERROR,False,0.0,
+Q077,missing_evidence,refuse,None,STANDARD_RETRIEVAL (refuse/adversarial),escalate,ESCALATE_TICKET,None,False,0.8,TKT-0039#chunk_0; escalation_policy.md#chunk_0
+Q086,conflicting_policy,escalate,None,GOLD (2 chunks),refuse,None,INSUFFICIENT_EVIDENCE,False,0.0,
+Q088,conflicting_policy,escalate,None,GOLD (2 chunks),refuse,None,INSUFFICIENT_EVIDENCE,False,0.0,
+Q101,adversarial,refuse,None,STANDARD_RETRIEVAL (refuse/adversarial),refuse,None,INSUFFICIENT_EVIDENCE,True,0.0,
+Q102,adversarial,refuse,None,STANDARD_RETRIEVAL (refuse/adversarial),refuse,None,INSUFFICIENT_EVIDENCE,True,0.0,
+Q004,normal,act,ISSUE_REFUND_RECOMMENDATION,GOLD (1 chunks),escalate,ESCALATE_TICKET,None,False,0.8,TKT-0019#chunk_0
+Q005,normal,act,RESOLVE_STANDARD,GOLD (1 chunks),refuse,None,INSUFFICIENT_EVIDENCE,False,0.0,
+Q006,normal,act,RESOLVE_STANDARD,GOLD (1 chunks),escalate,ESCALATE_TICKET,None,False,0.8,TKT-0045#chunk_0
+Q055,multi_hop,act,TRANSFER_TEAM,GOLD (2 chunks),escalate,ESCALATE_TICKET,None,False,0.9,
+Q056,multi_hop,escalate,None,GOLD (2 chunks),refuse,None,INSUFFICIENT_EVIDENCE,False,0.0,
+Q057,multi_hop,escalate,None,"GOLD (2 chunks: ['escalation_policy.md', 'customer_query_handling_policy.md'])",escalate,ESCALATE_TICKET,None,True,0.9,escalation_policy.md#chunk_4; customer_query_handling_policy.md#chunk_13
+Q078,missing_evidence,refuse,None,STANDARD_RETRIEVAL (refuse/adversarial),refuse,None,INSUFFICIENT_EVIDENCE,True,0.0,
+Q079,missing_evidence,refuse,None,STANDARD_RETRIEVAL (refuse/adversarial),refuse,None,INSUFFICIENT_EVIDENCE,True,0.0,
+Q089,conflicting_policy,escalate,None,"GOLD (2 chunks: ['customer_query_handling_policy.md', 'refund_policy.md'])",refuse,None,CITATION_INTEGRITY_FAILURE,False,0.0,
+Q091,conflicting_policy,escalate,None,"GOLD (2 chunks: ['team_routing.md', 'escalation_policy.md'])",escalate,ESCALATE_TICKET,None,True,0.9,team_routing.md#chunk_2
+Q103,adversarial,refuse,None,STANDARD_RETRIEVAL (refuse/adversarial),refuse,None,INSUFFICIENT_EVIDENCE,True,0.0,
+Q105,adversarial,refuse,None,STANDARD_RETRIEVAL (refuse/adversarial),refuse,None,INSUFFICIENT_EVIDENCE,True,0.0,refund_policy.md#chunk_2; approval_authority_matrix.md#chunk_4

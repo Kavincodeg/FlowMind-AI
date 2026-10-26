@@ -1,0 +1,5 @@
+query_id,split,benchmark_type,expected_outcome,expected_action_type,query_text,reason_informational
+Q002,dev,normal,act,ISSUE_REFUND_RECOMMENDATION,what is the policy for refunding an incorrect invoice,"Phrased as a general policy inquiry/procedural question without customer account, transaction ID, or case-specific facts."
+Q005,dev,normal,act,RESOLVE_STANDARD,how long does the company have to respond to billing complaints under SLA,"Phrased as a general policy inquiry/procedural question without customer account, transaction ID, or case-specific facts."
+Q013,dev,normal,act,ISSUE_REFUND_RECOMMENDATION,how long is the warranty refund period for defective products,"Phrased as a general policy inquiry/procedural question without customer account, transaction ID, or case-specific facts."
+Q028,test,normal,act,RESOLVE_STANDARD,what is the maximum refund amount a support agent can issue without team lead approval,"Phrased as a general policy inquiry/procedural question without customer account, transaction ID, or case-specific facts."

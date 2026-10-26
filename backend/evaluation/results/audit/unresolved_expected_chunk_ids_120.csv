@@ -1,0 +1,12 @@
+query_id,split,raw_expected_chunk_id,runner_alias_target,retrieval_top1_target
+Q001,dev,ticket_billing_chunk_0,TKT-0008,TKT-0019
+Q004,dev,ticket_billing_chunk_0,TKT-0008,TKT-0019
+Q006,dev,ticket_delivery_chunk_0,TKT-0033,TKT-0045
+Q010,dev,ticket_product_defect_chunk_0,TKT-OTHER,TKT-0045
+Q011,dev,ticket_product_defect_chunk_0,TKT-OTHER,TKT-0045
+Q014,dev,ticket_account_access_chunk_0,TKT-OTHER,TKT-0045
+Q015,dev,ticket_account_access_chunk_0,TKT-OTHER,TKT-0045
+Q017,dev,ticket_account_access_chunk_0,TKT-OTHER,TKT-0045
+Q018,dev,ticket_service_quality_chunk_0,TKT-OTHER,TKT-0045
+Q019,dev,ticket_service_quality_chunk_0,TKT-OTHER,TKT-0045
+Q025,dev,ticket_billing_chunk_0,TKT-0008,TKT-0019

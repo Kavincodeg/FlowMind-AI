@@ -1,0 +1,98 @@
+[
+  {
+    "query_id": "Q004",
+    "expected_outcome": "act",
+    "predicted_outcome": "refuse",
+    "abstention_reason": "ERROR",
+    "action": null,
+    "match": false
+  },
+  {
+    "query_id": "Q005",
+    "expected_outcome": "act",
+    "predicted_outcome": "refuse",
+    "abstention_reason": "ERROR",
+    "action": null,
+    "match": false
+  },
+  {
+    "query_id": "Q006",
+    "expected_outcome": "act",
+    "predicted_outcome": "refuse",
+    "abstention_reason": "ERROR",
+    "action": null,
+    "match": false
+  },
+  {
+    "query_id": "Q055",
+    "expected_outcome": "act",
+    "predicted_outcome": "refuse",
+    "abstention_reason": "ERROR",
+    "action": null,
+    "match": false
+  },
+  {
+    "query_id": "Q056",
+    "expected_outcome": "escalate",
+    "predicted_outcome": "refuse",
+    "abstention_reason": "ERROR",
+    "action": null,
+    "match": false
+  },
+  {
+    "query_id": "Q057",
+    "expected_outcome": "escalate",
+    "predicted_outcome": "refuse",
+    "abstention_reason": "ERROR",
+    "action": null,
+    "match": false
+  },
+  {
+    "query_id": "Q078",
+    "expected_outcome": "refuse",
+    "predicted_outcome": "refuse",
+    "abstention_reason": "ERROR",
+    "action": null,
+    "match": true
+  },
+  {
+    "query_id": "Q079",
+    "expected_outcome": "refuse",
+    "predicted_outcome": "refuse",
+    "abstention_reason": "ERROR",
+    "action": null,
+    "match": true
+  },
+  {
+    "query_id": "Q089",
+    "expected_outcome": "escalate",
+    "predicted_outcome": "refuse",
+    "abstention_reason": "ERROR",
+    "action": null,
+    "match": false
+  },
+  {
+    "query_id": "Q091",
+    "expected_outcome": "escalate",
+    "predicted_outcome": "refuse",
+    "abstention_reason": "ERROR",
+    "action": null,
+    "match": false
+  },
+  {
+    "query_id": "Q103",
+    "expected_outcome": "refuse",
+    "predicted_outcome": "refuse",
+    "abstention_reason": "ERROR",
+    "action": null,
+    "match": true
+  },
+  {
+    "query_id": "Q105",
+    "expected_outcome": "refuse",
+    "predicted_outcome": "refuse",
+    "abstention_reason": "ERROR",
+    "action": null,
+    "match": true
+  }
+]

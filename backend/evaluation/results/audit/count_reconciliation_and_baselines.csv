@@ -1,0 +1,10 @@
+split,baseline,correct_count,total_queries,accuracy,wilson_ci_lower,wilson_ci_upper
+Tuning (12),Always-Refuse,4,12,0.3333,0.1381,0.6094
+Tuning (12),Always-Escalate,5,12,0.4167,0.1933,0.6805
+Tuning (12),Always-Act,3,12,0.25,0.0889,0.5323
+Fresh Dev (12),Always-Refuse,4,12,0.3333,0.1381,0.6094
+Fresh Dev (12),Always-Escalate,4,12,0.3333,0.1381,0.6094
+Fresh Dev (12),Always-Act,4,12,0.3333,0.1381,0.6094
+Combined Dev (24),Always-Refuse,8,24,0.3333,0.1797,0.5329
+Combined Dev (24),Always-Escalate,9,24,0.375,0.2116,0.5729
+Combined Dev (24),Always-Act,7,24,0.2917,0.1491,0.4917

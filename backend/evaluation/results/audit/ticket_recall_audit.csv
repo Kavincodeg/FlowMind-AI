@@ -1,0 +1,12 @@
+query_id,target_ticket,retrieved_rank,hit_top1,hit_top3,hit_top5,hit_top8,top3_retrieved
+Q001,ticket_billing_chunk_0,Not in top-8,False,False,False,False,TKT-0008; TKT-0134; TKT-0015
+Q004,ticket_billing_chunk_0,Not in top-8,False,False,False,False,TKT-0017; TKT-0016; TKT-0020
+Q006,ticket_delivery_chunk_0,Not in top-8,False,False,False,False,TKT-0053; TKT-0052; TKT-0041
+Q010,ticket_product_defect_chunk_0,Not in top-8,False,False,False,False,TKT-0062; TKT-0073; TKT-0076
+Q011,ticket_product_defect_chunk_0,Not in top-8,False,False,False,False,TKT-0066; TKT-0067; TKT-0070
+Q014,ticket_account_access_chunk_0,Not in top-8,False,False,False,False,TKT-0112; TKT-0118; TKT-0103
+Q015,ticket_account_access_chunk_0,Not in top-8,False,False,False,False,TKT-0120; TKT-0100; TKT-0116
+Q017,ticket_account_access_chunk_0,Not in top-8,False,False,False,False,TKT-0094; TKT-0093; TKT-0099
+Q018,ticket_service_quality_chunk_0,Not in top-8,False,False,False,False,TKT-0142; TKT-0130; TKT-0135
+Q019,ticket_service_quality_chunk_0,Not in top-8,False,False,False,False,TKT-0051; TKT-0058; TKT-0128
+Q025,ticket_billing_chunk_0,Not in top-8,False,False,False,False,escalation_policy.md; sla_policy.md; team_routing.md
