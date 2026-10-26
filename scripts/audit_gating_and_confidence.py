@@ -45,8 +45,8 @@ with open(csv_file, "w", newline="", encoding="utf-8") as f:
     writer.writeheader()
     writer.writerows(rows)
 
-abstained_confs = [r["confidence_score"] for r in rows if r["is_abstained"]]
-ready_confs = [r["confidence_score"] for r in rows if not r["is_abstained"]]
+abstained_confs: list[float] = [float(r["confidence_score"]) for r in rows if r["is_abstained"]]
+ready_confs: list[float] = [float(r["confidence_score"]) for r in rows if not r["is_abstained"]]
 
 print("="*80)
 print(f"CONFIDENCE SCORE DISTRIBUTION (24 Outputs) - Saved to {csv_file}")

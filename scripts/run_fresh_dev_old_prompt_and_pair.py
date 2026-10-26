@@ -152,14 +152,7 @@ class OldPromptReasoningEngine(ReasoningEngine):
             json_mode=True
         )
         raw_text = gen_res if isinstance(gen_res, str) else getattr(gen_res, "text", str(gen_res))
-        return self._build_reasoning_output(
-            raw_response=raw_text,
-            ticket_result=ticket_result,
-            policy_result=policy_result,
-            request=request,
-            t0=t0,
-            indirect_injection_detected=False
-        )
+        return super().investigate(request, precomputed_raw_response=raw_text)
 
 print("="*80, flush=True)
 print("EVALUATING OLD PROMPT ON 12 FRESH DEV QUERIES", flush=True)

@@ -75,7 +75,7 @@ hits_top8 = 0
 for item in alias_queries:
     qid = item["query_id"]
     target_tkt = item["normalized_target"]
-    q_text = item["query_text"]
+    q_text = str(item["query_text"])
     
     rq = RetrievalQuery(query_text=q_text, top_k=8, source_type="ticket")
     res = hybrid_retrieve(rq)

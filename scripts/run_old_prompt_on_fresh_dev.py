@@ -153,15 +153,7 @@ class OldPromptReasoningEngine(ReasoningEngine):
             temperature=0.0,
             response_schema=dynamic_schema
         )
-        raw_text = gen_res if isinstance(gen_res, str) else getattr(gen_res, "text", str(gen_res))
-        return self._build_reasoning_output(
-            raw_response=raw_text,
-            ticket_result=ticket_result,
-            policy_result=policy_result,
-            request=request,
-            t0=t0,
-            indirect_injection_detected=False
-        )
+        return super().investigate(request, precomputed_raw_response=raw_text)
 
 print("Running Old Prompt on 12 Fresh Dev Queries...")
 llm = OllamaLLMProvider(model="llama3.1:8b", num_ctx=8192, temperature=0.0, seed=42)
