@@ -21,10 +21,10 @@ if str(ROOT) not in sys.path:
 
 from backend.evaluation.runner import ComparativeEvaluator
 from backend.reasoning.llm_provider import OllamaLLMProvider
-from backend.retrieval.in_memory_retriever import in_memory_retrieve
+from backend.retrieval.hybrid_retriever import hybrid_retrieve
 
 def main():
-    print("Starting 12-query expanded pilot with DEMO_MODE=false and in-memory MiniLM retriever...")
+    print("Starting 12-query expanded pilot with DEMO_MODE=false and hybrid (MiniLM + BM25 RRF k=8) retriever...")
     llm = OllamaLLMProvider(model="llama3.1:8b", num_ctx=8192, temperature=0.3, seed=42)
     judge = OllamaLLMProvider(model="qwen2.5:7b", num_ctx=8192, temperature=0.0, seed=42)
 
@@ -34,7 +34,7 @@ def main():
         runs=1,
         split="dev",
         is_pilot=True,
-        retriever_fn=in_memory_retrieve,
+        retriever_fn=hybrid_retrieve,
     )
     # Ensure judge provider is explicitly configured
     evaluator.judge_provider = judge
