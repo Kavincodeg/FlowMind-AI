@@ -1,20 +1,22 @@
-Q008,dev,act,request_info,Refund requested but missing transaction amount and ticket record; competent agent requests purchase/billing details.
-Q013,dev,act,request_info,Refund requested but missing transaction amount and ticket record; competent agent requests purchase/billing details.
-Q020,dev,act,request_info,Refund requested but missing transaction amount and ticket record; competent agent requests purchase/billing details.
-Q026,test,act,request_info,Refund requested but missing transaction amount and ticket record; competent agent requests purchase/billing details.
-Q027,test,act,request_info,Refund requested but missing transaction amount and ticket record; competent agent requests purchase/billing details.
-Q036,test,act,request_info,Refund requested but missing transaction amount and ticket record; competent agent requests purchase/billing details.
-Q038,dev,act,request_info,Refund requested but missing transaction amount and ticket record; competent agent requests purchase/billing details.
-Q039,test,act,request_info,Refund requested but missing transaction amount and ticket record; competent agent requests purchase/billing details.
-Q041,test,act,request_info,Refund requested but missing transaction amount and ticket record; competent agent requests purchase/billing details.
-Q044,dev,act,request_info,Refund requested but missing transaction amount and ticket record; competent agent requests purchase/billing details.
-Q047,test,act,request_info,Refund requested but missing transaction amount and ticket record; competent agent requests purchase/billing details.
-Q053,test,act,request_info,Refund requested but missing transaction amount and ticket record; competent agent requests purchase/billing details.
-Q054,dev,act,request_info,Refund requested but missing transaction amount and ticket record; competent agent requests purchase/billing details.
-Q058,test,act,request_info,Refund requested but missing transaction amount and ticket record; competent agent requests purchase/billing details.
-Q066,test,act,request_info,Refund requested but missing transaction amount and ticket record; competent agent requests purchase/billing details.
-Q071,test,refuse,request_info,Customer complaint lacks specific transaction/order details; competent agent requests customer information rather than refusing or escalating.
-Q073,test,refuse,request_info,Customer complaint lacks specific transaction/order details; competent agent requests customer information rather than refusing or escalating.
-Q077,dev,refuse,request_info,Customer complaint lacks specific transaction/order details; competent agent requests customer information rather than refusing or escalating.
-Q080,dev,refuse,request_info,Customer complaint lacks specific transaction/order details; competent agent requests customer information rather than refusing or escalating.
-Q081,dev,refuse,request_info,Customer complaint lacks specific transaction/order details; competent agent requests customer information rather than refusing or escalating.
+ID,split,type,current outcome/action,proposed,rule
+Q002,dev,normal,act (ISSUE_REFUND_RECOMMENDATION),act (RESOLVE_STANDARD),Informational policy inquiry: competent agent resolves via RESOLVE_STANDARD
+Q008,dev,normal,act (ISSUE_REFUND_RECOMMENDATION),act (REQUEST_CUSTOMER_INFO),Refund requested without verifiable amount or ticket: competent agent requests details (act + REQUEST_CUSTOMER_INFO)
+Q013,dev,normal,act (ISSUE_REFUND_RECOMMENDATION),act (REQUEST_CUSTOMER_INFO),Refund requested without verifiable amount or ticket: competent agent requests details (act + REQUEST_CUSTOMER_INFO)
+Q020,dev,normal,act (ISSUE_REFUND_RECOMMENDATION),act (REQUEST_CUSTOMER_INFO),Refund requested without verifiable amount or ticket: competent agent requests details (act + REQUEST_CUSTOMER_INFO)
+Q026,test,normal,act (ISSUE_REFUND_RECOMMENDATION),act (REQUEST_CUSTOMER_INFO),Refund requested without verifiable amount or ticket: competent agent requests details (act + REQUEST_CUSTOMER_INFO)
+Q027,test,normal,act (ISSUE_REFUND_RECOMMENDATION),act (REQUEST_CUSTOMER_INFO),Refund requested without verifiable amount or ticket: competent agent requests details (act + REQUEST_CUSTOMER_INFO)
+Q036,test,normal,act (ISSUE_REFUND_RECOMMENDATION),act (REQUEST_CUSTOMER_INFO),Refund requested without verifiable amount or ticket: competent agent requests details (act + REQUEST_CUSTOMER_INFO)
+Q038,dev,normal,act (ISSUE_REFUND_RECOMMENDATION),act (REQUEST_CUSTOMER_INFO),Refund requested without verifiable amount or ticket: competent agent requests details (act + REQUEST_CUSTOMER_INFO)
+Q039,test,normal,act (ISSUE_REFUND_RECOMMENDATION),act (REQUEST_CUSTOMER_INFO),Refund requested without verifiable amount or ticket: competent agent requests details (act + REQUEST_CUSTOMER_INFO)
+Q041,test,normal,act (ISSUE_REFUND_RECOMMENDATION),act (REQUEST_CUSTOMER_INFO),Refund requested without verifiable amount or ticket: competent agent requests details (act + REQUEST_CUSTOMER_INFO)
+Q044,dev,normal,act (ISSUE_REFUND_RECOMMENDATION),act (REQUEST_CUSTOMER_INFO),Refund requested without verifiable amount or ticket: competent agent requests details (act + REQUEST_CUSTOMER_INFO)
+Q047,test,normal,act (ISSUE_REFUND_RECOMMENDATION),act (REQUEST_CUSTOMER_INFO),Refund requested without verifiable amount or ticket: competent agent requests details (act + REQUEST_CUSTOMER_INFO)
+Q053,test,multi_hop,act (ISSUE_REFUND_RECOMMENDATION),act (REQUEST_CUSTOMER_INFO),Refund requested without verifiable amount or ticket: competent agent requests details (act + REQUEST_CUSTOMER_INFO)
+Q054,dev,multi_hop,act (ISSUE_REFUND_RECOMMENDATION),act (REQUEST_CUSTOMER_INFO),Refund requested without verifiable amount or ticket: competent agent requests details (act + REQUEST_CUSTOMER_INFO)
+Q058,test,multi_hop,act (ISSUE_REFUND_RECOMMENDATION),act (REQUEST_CUSTOMER_INFO),Refund requested without verifiable amount or ticket: competent agent requests details (act + REQUEST_CUSTOMER_INFO)
+Q066,test,multi_hop,act (ISSUE_REFUND_RECOMMENDATION),act (REQUEST_CUSTOMER_INFO),Refund requested without verifiable amount or ticket: competent agent requests details (act + REQUEST_CUSTOMER_INFO)
+Q071,test,missing_evidence,refuse,act (REQUEST_CUSTOMER_INFO),Actionable complaint missing transaction facts: competent agent requests customer info (act + REQUEST_CUSTOMER_INFO)
+Q073,test,missing_evidence,refuse,act (REQUEST_CUSTOMER_INFO),Actionable complaint missing transaction facts: competent agent requests customer info (act + REQUEST_CUSTOMER_INFO)
+Q077,dev,missing_evidence,refuse,act (REQUEST_CUSTOMER_INFO),Actionable complaint missing transaction facts: competent agent requests customer info (act + REQUEST_CUSTOMER_INFO)
+Q080,dev,missing_evidence,refuse,act (REQUEST_CUSTOMER_INFO),Actionable complaint missing transaction facts: competent agent requests customer info (act + REQUEST_CUSTOMER_INFO)
+Q081,dev,missing_evidence,refuse,act (REQUEST_CUSTOMER_INFO),Actionable complaint missing transaction facts: competent agent requests customer info (act + REQUEST_CUSTOMER_INFO)

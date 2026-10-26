@@ -634,45 +634,55 @@ class ReasoningEngine:
             source_id = c.get("source_id", "")
             chunk_index = int(c.get("chunk_index", 0))
 
-            # Verify presence in valid retrieved set (exact or by source_id)
-            if (source_type, source_id, chunk_index) in valid_keys or (source_type, source_id, -1) in valid_keys:
-                quote = c.get("exact_quote")
-                # Deterministic check: exact_quote must be a substring of the cited chunk
-                if chunk_content_map and quote and quote.strip():
-                    chunk_text = chunk_content_map.get((source_type, source_id, chunk_index), "")
-                    if not chunk_text:
-                        chunk_text = " ".join(v for k, v in chunk_content_map.items() if k[1] == source_id)
-                    if quote.strip() not in chunk_text:
-                        stripped_source_ids.add(source_id)
-                        logger.warning(
-                            "Suppressed citation: exact quote '%s' is not a substring of chunk %s#chunk_%d",
-                            quote[:60], source_id, chunk_index
-                        )
-                        continue
-                snippet_text = c.get("exact_quote") or c.get("snippet") or ""
-
-                policy_version = c.get("policy_version")
-                if not policy_version and version_map:
-                    policy_version = (
-                        version_map.get((source_type, source_id, chunk_index))
-                        or version_map.get((source_type, source_id, -1))
-                    )
-                verified.append(
-                    EvidenceCitation(
-                        source_type=source_type,
-                        source_id=source_id,
-                        chunk_index=chunk_index,
-                        snippet=snippet_text,
-                        relevance_reason=c.get("relevance_reason", ""),
-                        policy_version=policy_version,
-                    )
-                )
-            else:
+            # Verify presence in valid retrieved set and that chunk_index exists for the cited source
+            valid_source_chunk_indices = {k[2] for k in valid_keys if k[0] == source_type and k[1] == source_id and k[2] >= 0}
+            if not valid_source_chunk_indices or chunk_index not in valid_source_chunk_indices:
                 stripped_source_ids.add(source_id)
                 logger.warning(
-                    "Suppressed hallucinated citation: %s:%s (not in retrieved set)",
-                    source_type, source_id,
+                    "Suppressed citation %s#chunk_%d: chunk_index does not exist for cited source (retrieved indices: %s)",
+                    source_id, chunk_index, sorted(list(valid_source_chunk_indices))
                 )
+                continue
+
+            # Deterministic check: snippet (or exact_quote) must be a substring of the cited chunk
+            quote = c.get("snippet") or c.get("exact_quote")
+            if chunk_content_map and quote and quote.strip():
+                chunk_text = chunk_content_map.get((source_type, source_id, chunk_index), "")
+                if not chunk_text:
+                    chunk_text = " ".join(v for k, v in chunk_content_map.items() if k[1] == source_id)
+                
+                # Check normalized substring (alphanumeric normalization to avoid markdown/punctuation spacing mismatches)
+                import re
+                clean_quote = re.sub(r'[^a-zA-Z0-9]', ' ', quote).lower()
+                clean_chunk = re.sub(r'[^a-zA-Z0-9]', ' ', chunk_text).lower()
+                norm_quote = " ".join(clean_quote.split())
+                norm_chunk = " ".join(clean_chunk.split())
+                if norm_quote not in norm_chunk and quote.strip() not in chunk_text:
+                    stripped_source_ids.add(source_id)
+                    logger.warning(
+                        "Suppressed citation: snippet '%s' is not a substring of chunk %s#chunk_%d",
+                        quote[:60], source_id, chunk_index
+                    )
+                    continue
+
+            snippet_text = c.get("snippet") or c.get("exact_quote") or ""
+
+            policy_version = c.get("policy_version")
+            if not policy_version and version_map:
+                policy_version = (
+                    version_map.get((source_type, source_id, chunk_index))
+                    or version_map.get((source_type, source_id, -1))
+                )
+            verified.append(
+                EvidenceCitation(
+                    source_type=source_type,
+                    source_id=source_id,
+                    chunk_index=chunk_index,
+                    snippet=snippet_text,
+                    relevance_reason=c.get("relevance_reason", ""),
+                    policy_version=policy_version,
+                )
+            )
         return verified, stripped_source_ids
 
     def _detect_unretrieved_references_in_text(
