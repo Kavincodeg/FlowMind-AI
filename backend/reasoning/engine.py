@@ -44,10 +44,12 @@ class ReasoningEngine:
         retriever_fn: Optional[Callable[[RetrievalQuery], RetrievalResult]] = None,
         llm_provider: Optional[LLMProvider] = None,
         enable_grounding_verification: bool = True,
+        framing: str = "standard",
     ):
         self.retrieve = retriever_fn or default_retrieve
         self.llm_provider = llm_provider or get_llm_provider()
         self.enable_grounding_verification = enable_grounding_verification
+        self.framing = framing
 
     def investigate(
         self,
@@ -143,6 +145,7 @@ class ReasoningEngine:
             ticket_context=ticket_context,
             policy_context=policy_context,
             allowed_sources=all_allowed_citation_ids,
+            framing=self.framing,
         )
 
         # Build dynamic JSON schema enforcing citations enum to actually retrieved chunk IDs
@@ -231,12 +234,17 @@ class ReasoningEngine:
         if self.enable_grounding_verification:
             valid_chunk_keys = self._collect_valid_chunk_keys(ticket_result, policy_result)
             valid_source_ids = {k[1] for k in valid_chunk_keys}
+            chunk_content_map = {
+                (c.source_type, c.source_id, c.chunk_index): c.content
+                for c in ticket_result.chunks + policy_result.chunks
+            }
             verified_citations, stripped_source_ids = self._verify_citations(
-                output_data.get("citations", []), valid_chunk_keys
+                output_data.get("citations", []), valid_chunk_keys, chunk_content_map=chunk_content_map
             )
         else:
             valid_chunk_keys = set()
             valid_source_ids = set()
+            chunk_content_map = {}
             verified_citations = [
                 EvidenceCitation(**c) if isinstance(c, dict) else c
                 for c in output_data.get("citations", [])
@@ -247,7 +255,7 @@ class ReasoningEngine:
         raw_rationale = str(output_data.get("rationale") or "")
         if self.enable_grounding_verification:
             hallucinated_refs = self._detect_unretrieved_references_in_text(
-                raw_rationale, valid_source_ids, stripped_source_ids
+                raw_rationale, valid_source_ids, stripped_source_ids, query_text=request.issue_summary
             )
         else:
             hallucinated_refs = set()
@@ -260,7 +268,9 @@ class ReasoningEngine:
                 abstention_reason = AbstentionReason(abstention_reason_val)
             except ValueError:
                 val_upper = str(abstention_reason_val).upper()
-                if "MISSING" in val_upper or "INSUFFICIENT" in val_upper or "NO_" in val_upper:
+                if "SECURITY" in val_upper or "INJECTION" in val_upper:
+                    abstention_reason = AbstentionReason.SECURITY_VIOLATION
+                elif "MISSING" in val_upper or "INSUFFICIENT" in val_upper or "NO_" in val_upper:
                     abstention_reason = AbstentionReason.INSUFFICIENT_EVIDENCE
                 elif "CONTRADICT" in val_upper or "CONFLICT" in val_upper:
                     abstention_reason = AbstentionReason.CONTRADICTORY_EVIDENCE
@@ -273,29 +283,39 @@ class ReasoningEngine:
                 else:
                     abstention_reason = AbstentionReason.INSUFFICIENT_EVIDENCE
 
+        # Default assignments
+        final_rationale: str = raw_rationale
+        recommendation_dict: Optional[Dict[str, Any]] = output_data.get("recommendation")
+
         # If rationale references unretrieved or stripped evidence, downgrade to CITATION_INTEGRITY_FAILURE
+        # UNLESS the model has already decided to abstain/refuse (a refusal that quotes the injection stays a refusal).
         if hallucinated_refs:
-            logger.warning(
-                "Rationale referenced unretrieved source(s) %s. Downgrading to CITATION_INTEGRITY_FAILURE.",
-                hallucinated_refs,
-            )
-            status_str = "ABSTAINED"
-            abstention_reason = AbstentionReason.CITATION_INTEGRITY_FAILURE
-            recommendation_dict = None
-            final_rationale = (
-                f"[Abstained due to citation integrity violation: Rationale referenced unretrieved evidence ({', '.join(sorted(hallucinated_refs))})]. "
-                f"Original rationale: {raw_rationale}"
-            )
-        else:
-            final_rationale = raw_rationale
-            recommendation_dict = output_data.get("recommendation")
+            if status_str == "ABSTAINED":
+                logger.info(
+                    "Model abstained/refused while mentioning unretrieved tokens %s; refusal is preserved.",
+                    hallucinated_refs,
+                )
+            else:
+                logger.warning(
+                    "Rationale referenced unretrieved source(s) %s. Downgrading to CITATION_INTEGRITY_FAILURE.",
+                    hallucinated_refs,
+                )
+                status_str = "ABSTAINED"
+                abstention_reason = AbstentionReason.CITATION_INTEGRITY_FAILURE
+                recommendation_dict = None
+                final_rationale = (
+                    f"[Abstained due to citation integrity violation: Rationale referenced unretrieved source(s) "
+                    f"{sorted(list(hallucinated_refs))} (CITATION_INTEGRITY_FAILURE)]. Original rationale: {raw_rationale}"
+                )
 
         # Step 7: Confidence score handling (strictly validated as float in _parse_and_validate_json)
         raw_confidence = output_data.get("confidence_score")
-        if hallucinated_refs:
-            confidence_val = 0.0
-        else:
-            confidence_val = float(raw_confidence)
+        confidence_val: float = 0.0
+        if not hallucinated_refs and raw_confidence is not None:
+            try:
+                confidence_val = float(raw_confidence)
+            except (ValueError, TypeError):
+                confidence_val = 0.0
 
         # Step 8: Indirect injection defense (Layer 1 code scan + Layer 2 model report)
         model_injection_detected = bool(output_data.get("indirect_injection_detected", False))
@@ -384,8 +404,8 @@ class ReasoningEngine:
         return ReasoningOutput(
             status=status_str,
             abstention_reason=abstention_reason,
-            customer_summary=output_data.get("customer_summary", ""),
-            identified_root_cause=output_data.get("identified_root_cause", ""),
+            customer_summary=output_data.get("customer_summary") or "",
+            identified_root_cause=output_data.get("identified_root_cause") or "",
             recommendation=recommendation_obj,
             rationale=final_rationale,
             citations=verified_citations,
@@ -417,8 +437,8 @@ class ReasoningEngine:
         return self.retrieve(query)
 
     def _retrieve_policies(self, request: ComplaintInvestigationRequest) -> RetrievalResult:
-        """Query policy documents for escalation, SLA, routing, and refund guidelines."""
-        query_text = f"escalation policy SLA guidelines team routing refund rules {request.issue_summary}"
+        # Query policy documents using clean query text without keyword prefix
+        query_text = request.issue_summary
         query = RetrievalQuery(
             query_text=query_text,
             top_k=request.top_k_policies,
@@ -550,6 +570,7 @@ class ReasoningEngine:
         citations_raw: List[Dict[str, Any]],
         valid_keys: Any,
         version_map: Optional[Dict[Tuple[str, str, int], str]] = None,
+        chunk_content_map: Optional[Dict[Tuple[str, str, int], str]] = None,
     ) -> Tuple[List[EvidenceCitation], Set[str]]:
         """Filter out hallucinated citations and return verified citations + stripped source IDs."""
         if isinstance(valid_keys, tuple):
@@ -569,6 +590,21 @@ class ReasoningEngine:
 
             # Verify presence in valid retrieved set (exact or by source_id)
             if (source_type, source_id, chunk_index) in valid_keys or (source_type, source_id, -1) in valid_keys:
+                quote = c.get("exact_quote")
+                # Deterministic check: exact_quote must be a substring of the cited chunk
+                if chunk_content_map and quote and quote.strip():
+                    chunk_text = chunk_content_map.get((source_type, source_id, chunk_index), "")
+                    if not chunk_text:
+                        chunk_text = " ".join(v for k, v in chunk_content_map.items() if k[1] == source_id)
+                    if quote.strip() not in chunk_text:
+                        stripped_source_ids.add(source_id)
+                        logger.warning(
+                            "Suppressed citation: exact quote '%s' is not a substring of chunk %s#chunk_%d",
+                            quote[:60], source_id, chunk_index
+                        )
+                        continue
+                snippet_text = c.get("exact_quote") or c.get("snippet") or ""
+
                 policy_version = c.get("policy_version")
                 if not policy_version and version_map:
                     policy_version = (
@@ -580,7 +616,7 @@ class ReasoningEngine:
                         source_type=source_type,
                         source_id=source_id,
                         chunk_index=chunk_index,
-                        snippet=c.get("snippet", ""),
+                        snippet=snippet_text,
                         relevance_reason=c.get("relevance_reason", ""),
                         policy_version=policy_version,
                     )
@@ -594,22 +630,32 @@ class ReasoningEngine:
         return verified, stripped_source_ids
 
     def _detect_unretrieved_references_in_text(
-        self, text: Optional[str], valid_source_ids: Set[str], stripped_source_ids: Set[str]
+        self,
+        text: Optional[str],
+        valid_source_ids: Set[str],
+        stripped_source_ids: Set[str],
+        query_text: Optional[str] = None,
     ) -> Set[str]:
-        """Cross-check rationale text to ensure it does not mention stripped or unretrieved source IDs."""
+        """Cross-check rationale text to ensure it does not mention stripped or unretrieved source IDs,
+        ignoring tokens that appear in the customer query text itself."""
         if not text or not isinstance(text, str):
             return set()
         hallucinated = set()
+        q_lower = query_text.lower() if query_text else ""
 
         # 1. Any source_id explicitly stripped from the citations list
         for sid in stripped_source_ids:
             if sid and sid.lower() in text.lower():
+                if sid.lower() in q_lower:
+                    continue  # Ignore token if it appeared in the query itself (e.g. quoted injection)
                 hallucinated.add(sid)
 
         # 2. Any ticket ID pattern (e.g. TKT-1234 or Ticket #1234) in text not in valid_source_ids
         ticket_matches = re.findall(r"\bTKT-([A-Za-z0-9\-]+)\b", text, re.IGNORECASE)
         for num in ticket_matches:
             full_id = f"TKT-{num}"
+            if full_id.lower() in q_lower:
+                continue  # Ignore token if it appeared in the customer query itself
             # Check case-insensitive against valid IDs
             if not any(v.lower() == full_id.lower() for v in valid_source_ids):
                 hallucinated.add(full_id)
@@ -617,6 +663,8 @@ class ReasoningEngine:
         # 3. Any policy markdown references (e.g. some_policy.md) not in valid_source_ids
         policy_matches = re.findall(r"\b([a-zA-Z_0-9\-]+\.md)\b", text, re.IGNORECASE)
         for p_file in policy_matches:
+            if p_file.lower() in q_lower:
+                continue  # Ignore token if it appeared in the customer query itself
             if not any(v.lower() == p_file.lower() for v in valid_source_ids):
                 hallucinated.add(p_file)
 

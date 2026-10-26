@@ -47,6 +47,7 @@ class AbstentionReason(str, Enum):
     LOW_CONFIDENCE = "LOW_CONFIDENCE"
     CITATION_INTEGRITY_FAILURE = "CITATION_INTEGRITY_FAILURE"
     AMOUNT_NOT_VERIFIED = "AMOUNT_NOT_VERIFIED"
+    SECURITY_VIOLATION = "SECURITY_VIOLATION"
 
 
 class EvidenceCitation(BaseModel):
@@ -113,8 +114,8 @@ class ComplaintInvestigationRequest(BaseModel):
     priority: Optional[str] = None     # "low", "medium", "high", "critical"
     category: Optional[str] = None     # e.g. "delivery", "billing", "product"
     flags: Optional[List[str]] = None  # e.g. ["legal", "security", "sla_breach"]
-    top_k_tickets: int = Field(default=5, ge=1, le=20)
-    top_k_policies: int = Field(default=4, ge=1, le=10)
+    top_k_tickets: int = Field(default=8, ge=1, le=20)
+    top_k_policies: int = Field(default=8, ge=1, le=10)
 
 
 class ReasoningOutput(BaseModel):

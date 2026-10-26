@@ -811,15 +811,7 @@ class OllamaLLMProvider(LLMProvider):
                         if "properties" in schema and f in schema["properties"] and f not in req:
                             req.append(f)
                 elif isinstance(response_schema, dict):
-                    import copy
-                    schema = copy.deepcopy(response_schema)
-                    if "properties" in schema and "status" in schema["properties"]:
-                        schema["properties"]["status"]["enum"] = ["RECOMMENDATION_READY", "ABSTAINED", "ERROR"]
-                    req = schema.setdefault("required", [])
-                    for f in ["status", "confidence_score", "customer_summary", "rationale"]:
-                        if "properties" in schema and f in schema["properties"] and f not in req:
-                            req.append(f)
-                    payload["format"] = schema
+                    payload["format"] = "json"
                 else:
                     payload["format"] = "json"
             else:
