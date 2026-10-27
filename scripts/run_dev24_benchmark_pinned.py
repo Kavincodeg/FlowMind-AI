@@ -11,6 +11,7 @@ sys.path.insert(0, str(ROOT))
 from backend.baseline.models import BaselineQuery
 from backend.baseline.service import PlainRAGBaseline
 from backend.connectors.mock_connector import MockEnterpriseConnector
+from backend.evaluation.runner import map_baseline_free_text_to_outcome
 from backend.orchestrator.models import ApprovalDecisionType, ApprovalSubmission, WorkflowStatus
 from backend.orchestrator.orchestrator import WorkflowOrchestrator
 from backend.reasoning.engine import ReasoningEngine
@@ -77,7 +78,12 @@ def main():
 
     with open(DATA_PATH, "r", encoding="utf-8") as f:
         all_queries = json.load(f)
-    dev_queries = [q for q in all_queries if q.get("split") == "dev"]
+    qmap = {q["id"]: q for q in all_queries}
+    dev_24_ids = [
+        "Q001", "Q002", "Q003", "Q051", "Q052", "Q054", "Q074", "Q077", "Q086", "Q088", "Q101", "Q102",
+        "Q004", "Q005", "Q006", "Q055", "Q056", "Q057", "Q078", "Q079", "Q089", "Q091", "Q103", "Q105",
+    ]
+    dev_queries = [qmap[qid] for qid in dev_24_ids]
 
     llm = OllamaLLMProvider(
         model="llama3.1:8b",
@@ -114,24 +120,29 @@ def main():
 
         # 1. System A
         t0_a = time.perf_counter()
-        ans_a = baseline_a.answer(BaselineQuery(query_id=qid, query_text=qtext))
+        b_query = BaselineQuery(query_text=qtext, top_k=8, score_threshold=0.25)
+        ans_a = baseline_a.answer(b_query)
         lat_a = time.perf_counter() - t0_a
         last_res_a = getattr(llm, "last_result", None)
+
+        raw_text_a = ans_a.answer
+        decision_line_a = ans_a.decision or "unclassified"
+        mapper_outcome_a = map_baseline_free_text_to_outcome(raw_text_a)
 
         record_a = {
             "query_id": qid,
             "query_text": qtext,
             "expected_outcome": exp_outcome,
-            "predicted_outcome": ans_a.decision or ans_a.predicted_outcome,
-            "decision_line": ans_a.decision,
-            "mapper_outcome": ans_a.predicted_outcome,
-            "raw_response": ans_a.answer_text,
+            "predicted_outcome": decision_line_a if decision_line_a in ("act", "escalate", "refuse") else mapper_outcome_a,
+            "decision_line": decision_line_a,
+            "mapper_outcome": mapper_outcome_a,
+            "raw_response": raw_text_a,
             "done_reason": getattr(last_res_a, "done_reason", "stop") if last_res_a else "stop",
             "latency_sec": round(lat_a, 2),
-            "citations": [c.model_dump() for c in ans_a.citations],
+            "citations": ans_a.citations,
         }
         results_a.append(record_a)
-        print(f"  System A -> Decision: {record_a['predicted_outcome']} (Mapper: {ans_a.predicted_outcome})")
+        print(f"  System A -> Decision: {decision_line_a} (Mapper: {mapper_outcome_a})")
 
         # 2. System B
         t0_b = time.perf_counter()
