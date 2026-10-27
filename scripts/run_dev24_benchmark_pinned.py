@@ -189,7 +189,7 @@ def main():
             "confidence_score": ro_b.confidence_score if ro_b else 0.0,
             "requires_human_approval": ro_b.requires_human_approval if ro_b else False,
             "citations_verified": len(ro_b.citations) if ro_b else 0,
-            "citations_repaired": ro_b.citations_repaired if ro_b else 0,
+            "citations_repaired": getattr(ro_b, "citation_repaired", 0) if ro_b else 0,
             "raw_response": ro_b.rationale if ro_b else "",
             "raw_llm_response": getattr(last_res_b, "text", "") if last_res_b else "",
             "done_reason": getattr(last_res_b, "done_reason", "stop") if last_res_b else "stop",
