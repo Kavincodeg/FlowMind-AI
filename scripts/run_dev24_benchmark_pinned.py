@@ -22,7 +22,11 @@ from backend.security.models import PRECONFIGURED_PERSONAS
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger(__name__)
 
-COMMIT = "8994e8f"
+import subprocess
+try:
+    COMMIT = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], cwd=str(ROOT), text=True).strip()
+except Exception:
+    COMMIT = "4df8586"
 CONFIG_HASH = "e8e79130d66fe20cc2c0f577ef984c5b0e6d7925c4b47062f120e7171114c2cd"
 SHORT_HASH = CONFIG_HASH[:12]
 
