@@ -8,6 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from backend.baseline.models import BaselineQuery
 from backend.baseline.service import PlainRAGBaseline
 from backend.connectors.mock_connector import MockEnterpriseConnector
 from backend.orchestrator.models import ApprovalDecisionType, ApprovalSubmission, WorkflowStatus
@@ -113,7 +114,7 @@ def main():
 
         # 1. System A
         t0_a = time.perf_counter()
-        ans_a = baseline_a.answer(qtext)
+        ans_a = baseline_a.answer(BaselineQuery(query_id=qid, query_text=qtext))
         lat_a = time.perf_counter() - t0_a
         last_res_a = getattr(llm, "last_result", None)
 
