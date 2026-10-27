@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FlowMind AI - Enterprise Workflow Agent</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    .chain-line::before {
+      content: '';
+      position: absolute;
+      top: 24px;
+      bottom: -16px;
+      left: 15px;
+      width: 2px;
+      background: #cbd5e1;
+      z-index: 0;
+    }
+    .chain-event:last-child .chain-line::before {
+      display: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans">
+
+  <!-- Header -->
+  <header class="bg-slate-900 text-white shadow-md border-b border-slate-800 sticky top-0 z-50">
+    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center space-x-3">
+        <div class="h-9 w-9 bg-indigo-600 rounded-lg flex items-center justify-center font-bold text-lg shadow-inner">
+          <i class="fa-solid fa-shield-halved"></i>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold tracking-tight">FlowMind AI <span class="text-xs font-normal text-indigo-400 ml-1.5 px-2 py-0.5 bg-indigo-950/80 rounded border border-indigo-800">Governance Console</span></h1>
+          <p class="text-xs text-slate-400">Evidence-Grounded Complaint Escalation & RBAC Approval Engine</p>
+        </div>
+      </div>
+
+      <!-- Right Controls: Active Persona & Status -->
+      <div class="flex items-center space-x-3 text-xs">
+        <div class="flex items-center bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700">
+          <span class="text-slate-400 mr-2"><i class="fa-solid fa-user-shield text-indigo-400"></i> Active Persona:</span>
+          <select id="personaSelector" class="bg-slate-900 text-white font-medium rounded px-2 py-1 outline-none border border-slate-700 cursor-pointer">
+            <option value="flowmind-agent-token-001" data-role="support_agent" data-name="Elena Rostova">Elena Rostova (Support Agent)</option>
+            <option value="flowmind-lead-token-002" data-role="team_lead" data-name="Marcus Vance" selected>Marcus Vance (Team Lead - L1)</option>
+            <option value="flowmind-head-token-004" data-role="department_head" data-name="David Kim">David Kim (Department Head - L3)</option>
+            <option value="flowmind-exec-token-005" data-role="executive_vp" data-name="Sarah Chen">Sarah Chen (Executive VP - L4)</option>
+            <option value="flowmind-finance-token-006" data-role="finance_specialist" data-name="Alex Morgan">Alex Morgan (Finance Specialist)</option>
+            <option value="flowmind-admin-token-008" data-role="system_admin" data-name="Tom Baker">Tom Baker (System Admin - Blocked)</option>
+          </select>
+        </div>
+        <div id="healthBadge" class="bg-emerald-950 text-emerald-300 border border-emerald-800 px-2.5 py-1.5 rounded-lg flex items-center">
+          <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse mr-1.5"></span>
+          <span>System Online</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-7xl mx-auto px-4 py-6 flex-1 w-full grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+    <!-- Left Column: Submit Request & Pending Queue (5 Cols) -->
+    <div class="lg:col-span-5 flex flex-col space-y-6">
+
+      <!-- Submit Request Form -->
+      <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-slate-100 px-4 py-3 border-b border-slate-200 flex justify-between items-center">
+          <h2 class="text-sm font-semibold text-slate-800 flex items-center">
+            <i class="fa-solid fa-paper-plane text-indigo-600 mr-2"></i> Submit Complaint for Investigation
+          </h2>
+          <span class="text-[11px] text-slate-500 font-mono">POST /api/workflow/investigate</span>
+        </div>
+        <div class="p-4 space-y-3 text-xs">
+          <!-- Preset Scenarios Quick-Pick -->
+          <div>
+            <label class="block font-medium text-slate-700 mb-1">Preconfigured Demo Scenarios:</label>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" onclick="loadScenario('clean')" class="py-1 px-2 text-center rounded border border-emerald-200 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 transition font-medium">
+                1. Clean Act
+              </button>
+              <button type="button" onclick="loadScenario('escalation')" class="py-1 px-2 text-center rounded border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 transition font-medium">
+                2. Escalation
+              </button>
+              <button type="button" onclick="loadScenario('injection')" class="py-1 px-2 text-center rounded border border-rose-200 bg-rose-50 text-rose-800 hover:bg-rose-100 transition font-medium">
+                3. Injection
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block font-medium text-slate-600 mb-1">Customer ID:</label>
+              <input type="text" id="reqCustomerId" value="CUST-3001" class="w-full px-2.5 py-1.5 border border-slate-300 rounded focus:ring-1 focus:ring-indigo-500 font-mono">
+            </div>
+            <div>
+              <label class="block font-medium text-slate-600 mb-1">Customer Name:</label>
+              <input type="text" id="reqCustomerName" value="Alice Smith" class="w-full px-2.5 py-1.5 border border-slate-300 rounded focus:ring-1 focus:ring-indigo-500">
+            </div>
+          </div>
+
+          <div>
+            <label class="block font-medium text-slate-600 mb-1">Issue Summary / Complaint:</label>
+            <textarea id="reqIssueSummary" rows="3" class="w-full px-2.5 py-1.5 border border-slate-300 rounded focus:ring-1 focus:ring-indigo-500">Requesting $300 billing refund for service outage during SLA window.</textarea>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block font-medium text-slate-600 mb-1">Category:</label>
+              <select id="reqCategory" class="w-full px-2.5 py-1.5 border border-slate-300 rounded">
+                <option value="billing">billing</option>
+                <option value="delivery">delivery</option>
+                <option value="account">account</option>
+                <option value="security">security</option>
+                <option value="general">general</option>
+              </select>
+            </div>
+            <div>
+              <label class="block font-medium text-slate-600 mb-1">Priority:</label>
+              <select id="reqPriority" class="w-full px-2.5 py-1.5 border border-slate-300 rounded">
+                <option value="low">low</option>
+                <option value="medium" selected>medium</option>
+                <option value="high">high</option>
+                <option value="critical">critical</option>
+              </select>
+            </div>
+          </div>
+
+          <button id="btnSubmitInvestigation" onclick="submitInvestigation()" class="w-full py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold rounded shadow-sm transition flex items-center justify-center space-x-2">
+            <i class="fa-solid fa-gears"></i>
+            <span>Run Reasoning Pipeline</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Workflows Queue -->
+      <section class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden flex-1 flex flex-col">
+        <div class="bg-slate-100 px-4 py-3 border-b border-slate-200 flex justify-between items-center">
+          <div class="flex items-center space-x-2">
+            <h2 class="text-sm font-semibold text-slate-800 flex items-center">
+              <i class="fa-solid fa-list-check text-indigo-600 mr-2"></i> Workflows & Actions Queue
+            </h2>
+            <span id="queueCountBadge" class="bg-slate-200 text-slate-700 text-[10px] px-1.5 py-0.5 rounded-full font-bold">0</span>
+          </div>
+          <button onclick="loadWorkflows()" class="text-xs text-indigo-600 hover:text-indigo-800 font-medium flex items-center">
+            <i class="fa-solid fa-rotate mr-1"></i> Refresh
+          </button>
+        </div>
+        <div id="workflowList" class="p-3 divide-y divide-slate-100 overflow-y-auto max-h-[460px] flex-1">
+          <div class="text-center py-8 text-slate-400 text-xs">
+            <i class="fa-solid fa-spinner fa-spin text-lg mb-2"></i>
+            <p>Loading workflows...</p>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- Right Column: Evidence Panel, Governance Decision, & Audit Chain (7 Cols) -->
+    <div class="lg:col-span-7 flex flex-col space-y-6">
+
+      <!-- Case Detail & Evidence Panel -->
+      <section id="caseDetailPanel" class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+        <div class="bg-slate-100 px-4 py-3 border-b border-slate-200 flex justify-between items-center">
+          <div class="flex items-center space-x-2">
+            <h2 class="text-sm font-semibold text-slate-800 flex items-center">
+              <i class="fa-solid fa-file-invoice text-indigo-600 mr-2"></i> Active Case Investigation
+            </h2>
+            <span id="activeWfBadge" class="text-[11px] font-mono px-2 py-0.5 rounded font-semibold bg-slate-200 text-slate-700">Select a case</span>
+          </div>
+          <span id="activeWfStatus" class="text-xs font-semibold px-2 py-0.5 rounded bg-slate-200 text-slate-600">IDLE</span>
+        </div>
+
+        <div id="caseDetailContent" class="p-5 text-xs space-y-4">
+          <div class="text-center py-12 text-slate-400">
+            <i class="fa-regular fa-folder-open text-3xl mb-2 text-slate-300"></i>
+            <p class="font-medium text-slate-500">No workflow case selected</p>
+            <p class="text-slate-400 text-[11px] mt-1">Select an item from the queue or submit a new inquiry above.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- RBAC Approval Actions -->
+      <section id="governanceDecisionPanel" class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden hidden">
+        <div class="bg-slate-100 px-4 py-3 border-b border-slate-200 flex justify-between items-center">
+          <h2 class="text-sm font-semibold text-slate-800 flex items-center">
+            <i class="fa-solid fa-gavel text-indigo-600 mr-2"></i> Human Governance Decision
+          </h2>
+          <span id="approverRoleDisplay" class="text-[11px] bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-0.5 rounded font-medium">Role: Team Lead</span>
+        </div>
+        <div class="p-4 space-y-3">
+          <!-- Live RBAC Error Banner -->
+          <div id="rbacErrorBanner" class="hidden p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs">
+            <div class="flex items-start">
+              <i class="fa-solid fa-triangle-exclamation text-rose-600 mt-0.5 mr-2"></i>
+              <div>
+                <span class="font-bold block" id="rbacErrorTitle">Permission Denied (RBAC Gate)</span>
+                <span id="rbacErrorMessage" class="text-rose-700">Role does not possess required approval authority for this action.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row gap-3">
+            <input type="text" id="decisionComments" placeholder="Decision comments / governance rationale (optional)..." class="flex-1 px-3 py-2 border border-slate-300 rounded text-xs focus:ring-1 focus:ring-indigo-500">
+            <div class="flex space-x-2">
+              <button onclick="submitDecision('APPROVE')" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold rounded text-xs shadow-sm transition flex items-center space-x-1.5">
+                <i class="fa-solid fa-check"></i>
+                <span>Approve Action</span>
+              </button>
+              <button onclick="submitDecision('REJECT')" class="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-semibold rounded text-xs shadow-sm transition flex items-center space-x-1.5">
+                <i class="fa-solid fa-xmark"></i>
+                <span>Reject</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tamper-Evident Audit Trail -->
+      <section id="auditTrailPanel" class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden hidden flex-1">
+        <div class="bg-slate-100 px-4 py-3 border-b border-slate-200 flex justify-between items-center">
+          <div class="flex items-center space-x-2">
+            <h2 class="text-sm font-semibold text-slate-800 flex items-center">
+              <i class="fa-solid fa-link text-indigo-600 mr-2"></i> Cryptographic Audit Trail (SHA-256)
+            </h2>
+          </div>
+          <button onclick="verifyAuditChain()" class="px-3 py-1 bg-indigo-50 border border-indigo-300 text-indigo-700 hover:bg-indigo-100 rounded text-xs font-semibold flex items-center space-x-1.5 transition">
+            <i class="fa-solid fa-shield-check"></i>
+            <span>Verify Hash Chain</span>
+          </button>
+        </div>
+
+        <div class="p-4 space-y-3">
+          <!-- Verification Status Banner -->
+          <div id="chainVerificationResult" class="hidden p-3 rounded-lg text-xs font-medium flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+              <i id="verifyIcon" class="fa-solid fa-circle-check text-base"></i>
+              <span id="verifyText">Audit chain verified server-side: 0 blocks valid</span>
+            </div>
+            <span id="verifyTimestamp" class="text-[10px] text-slate-500 font-mono"></span>
+          </div>
+
+          <!-- Chain Events List -->
+          <div id="chainEventsContainer" class="space-y-3 relative pl-2 max-h-[300px] overflow-y-auto pr-2 text-xs">
+            <p class="text-slate-400 text-center py-4">No audit events recorded yet.</p>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+  </main>
+
+  <footer class="bg-slate-900 text-slate-500 text-xs py-3 border-t border-slate-800 text-center">
+    <div class="max-w-7xl mx-auto px-4 flex justify-between items-center">
+      <span>FlowMind AI v1.0.0 &bull; Local Governance Dashboard</span>
+      <span>Strict SHA-256 Event Chain &bull; Hardened RBAC Gate &bull; Evidence Citations</span>
+    </div>
+  </footer>
+
+  <!-- App Script -->
+  <script src="/app.js"></script>
+</body>
+</html>
