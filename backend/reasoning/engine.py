@@ -722,6 +722,7 @@ class ReasoningEngine:
                 or quote.startswith("Policy document")
                 or quote.startswith("Ticket details for billing")
                 or quote.startswith("Duplicate transactions shall be refunded")
+                or quote == "Dummy text"
             ))
 
             was_repaired = False
