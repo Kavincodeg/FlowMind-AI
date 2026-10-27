@@ -151,12 +151,26 @@ class ReasoningEngine:
         # Build dynamic JSON schema enforcing citations enum to actually retrieved source IDs (flat schema for grammar decoding)
         dynamic_schema = build_flat_response_schema(all_allowed_citation_ids)
 
+        # Collect full chunk records for output storage
+        all_retrieved_chunk_records = [
+            {
+                "chunk_id": f"{c.source_id}#chunk_{c.chunk_index}",
+                "source_id": c.source_id,
+                "chunk_index": c.chunk_index,
+                "source_type": c.source_type,
+                "content": c.content,
+            }
+            for c in (ticket_result.chunks + policy_result.chunks)
+        ]
+
+        attempts_log: List[Dict[str, Any]] = []
+
         # Step 4: LLM Generation with JSON retry mechanism
-        # Engine must always run with structured output schema enforced
+        target_temp = getattr(self.llm_provider, "temperature", 0.0)
         gen_kwargs: Dict[str, Any] = {
             "prompt": user_prompt,
             "system_prompt": ENTERPRISE_SYSTEM_PROMPT,
-            "temperature": 0.0,
+            "temperature": target_temp,
             "response_schema": dynamic_schema,
         }
 
@@ -168,16 +182,28 @@ class ReasoningEngine:
 
         if precomputed_raw_response is not None:
             raw_response = precomputed_raw_response
+            lr1 = getattr(self.llm_provider, "last_result", None)
         else:
             raw_response = self.llm_provider.generate(**call_gen_kwargs)
+            lr1 = getattr(self.llm_provider, "last_result", None)
 
         parse_error: Optional[str] = None
         output_data: Optional[Dict[str, Any]] = None
         try:
             output_data = self._parse_and_validate_json(raw_response)
+            p_status1 = "ok"
         except ValueError as e:
             parse_error = str(e)
+            p_status1 = f"parse_failure: {parse_error}"
             logger.warning("First LLM JSON generation failed (%s). Attempting retry with correction prompt...", parse_error)
+
+        attempts_log.append({
+            "attempt": 1,
+            "raw_text": raw_response,
+            "done_reason": getattr(lr1, "done_reason", getattr(lr1, "finish_reason", "stop")) if lr1 else "stop",
+            "eval_count": getattr(lr1, "candidates_tokens", 0) if lr1 else 0,
+            "parse_result": p_status1,
+        })
 
         # Retry once if parsing or validation failed
         if parse_error is not None:
@@ -194,19 +220,30 @@ class ReasoningEngine:
             retry_kwargs: Dict[str, Any] = {
                 "prompt": retry_prompt,
                 "system_prompt": ENTERPRISE_SYSTEM_PROMPT,
-                "temperature": 0.0,
+                "temperature": target_temp,
                 "response_schema": dynamic_schema,
             }
             call_retry_kwargs = retry_kwargs if has_schema else {k: v for k, v in retry_kwargs.items() if k != "response_schema"}
 
-
             retry_response = self.llm_provider.generate(**call_retry_kwargs)
+            lr2 = getattr(self.llm_provider, "last_result", None)
             try:
                 output_data = self._parse_and_validate_json(retry_response)
                 parse_error = None
+                raw_response = retry_response  # Update active raw response!
+                p_status2 = "ok"
             except ValueError as e2:
                 parse_error = f"Retry attempt failed: {e2}"
+                p_status2 = f"parse_failure: {parse_error}"
                 logger.error("LLM JSON retry failed: %s", parse_error)
+
+            attempts_log.append({
+                "attempt": 2,
+                "raw_text": retry_response,
+                "done_reason": getattr(lr2, "done_reason", getattr(lr2, "finish_reason", "stop")) if lr2 else "stop",
+                "eval_count": getattr(lr2, "candidates_tokens", 0) if lr2 else 0,
+                "parse_result": p_status2,
+            })
 
         # If both attempts failed, return status="ERROR" with schema_deviation root cause
         if parse_error is not None or output_data is None:
@@ -226,6 +263,9 @@ class ReasoningEngine:
                 reasoning_time_ms=round(elapsed_ms, 2),
                 model_used=self.llm_provider.__class__.__name__,
                 raw_llm_response=raw_response,
+                attempts=attempts_log,
+                retrieved_chunks=all_retrieved_chunk_records,
+                retry_count=len(attempts_log) - 1,
             )
 
         # Step 5: Post-generation citation integrity verification
@@ -449,6 +489,9 @@ class ReasoningEngine:
             model_used=self.llm_provider.__class__.__name__,
             raw_llm_response=raw_response,
             citation_repaired=citations_repaired,
+            attempts=attempts_log,
+            retrieved_chunks=all_retrieved_chunk_records,
+            retry_count=len(attempts_log) - 1,
         )
 
     # ------------------------------------------------------------------
@@ -682,6 +725,25 @@ class ReasoningEngine:
             ))
 
             was_repaired = False
+
+            # Constraint: minimum snippet length (>= 8 words) and reject heading-only snippets
+            if quote and quote.strip() and not is_mock_placeholder:
+                words = quote.strip().split()
+                common_headings = {
+                    "escalation triggers", "sla breach", "repeat contact",
+                    "refund eligibility criteria", "approval limits",
+                    "policy definition of query", "data handling and access levels",
+                    "customer query handling policy", "approval authority matrix",
+                    "refund policy", "sla policy", "escalation policy",
+                }
+                is_heading = bool(re.match(r"^#+\s*", quote.strip()) or quote.strip().lower() in common_headings or (len(words) <= 4 and not quote.strip().endswith(".")))
+                if len(words) < 8 or is_heading:
+                    stripped_source_ids.add(source_id)
+                    logger.warning(
+                        "Suppressed citation: snippet failed min-length (>=8 words) or heading-only check (words=%d, heading=%s): '%s'",
+                        len(words), is_heading, quote[:50],
+                    )
+                    continue
 
             if chunk_content_map and quote and quote.strip() and not is_mock_placeholder:
                 norm_quote = _norm(quote)

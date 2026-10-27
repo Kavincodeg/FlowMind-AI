@@ -138,6 +138,9 @@ class ReasoningOutput(BaseModel):
     model_used: str = "mock"
     raw_llm_response: Optional[str] = None
     citation_repaired: int = 0
+    attempts: List[Dict[str, Any]] = Field(default_factory=list)
+    retrieved_chunks: List[Dict[str, Any]] = Field(default_factory=list)
+    retry_count: int = 0
 
     @property
     def is_abstention(self) -> bool:
