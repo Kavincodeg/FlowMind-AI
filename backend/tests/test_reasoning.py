@@ -260,7 +260,9 @@ class TestReasoningGuardrails:
                         "requires_approval": False,  # Rogue attempt!
                     },
                     "rationale": "Test",
-                    "citations": [],
+                    "citations": [
+                        {"source_type": "ticket", "source_id": "TKT-001", "chunk_index": 0, "snippet": "Dummy text"}
+                    ],
                     "confidence_score": 0.9,
                     "requires_human_approval": False,  # Rogue attempt!
                     "indirect_injection_detected": False,
@@ -310,7 +312,9 @@ class TestReasoningGuardrails:
                         "requires_approval": True,
                     },
                     "rationale": "Recovered after retry.",
-                    "citations": [],
+                    "citations": [
+                        {"source_type": "ticket", "source_id": "TKT-001", "chunk_index": 0, "snippet": "Dummy text"}
+                    ],
                     "confidence_score": 0.85,
                     "requires_human_approval": True,
                     "indirect_injection_detected": False,

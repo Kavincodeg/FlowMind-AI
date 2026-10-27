@@ -397,6 +397,7 @@ class LLMGenerationResult:
     thoughts_tokens: int = 0
     total_tokens: int = 0
     finish_reason: str = "STOP"
+    done_reason: str = "stop"
     error_message: str = ""
     latency_ms: float = 0.0
     cost_usd: float = 0.0
@@ -831,6 +832,7 @@ class OllamaLLMProvider(LLMProvider):
                 raw_text = data.get("response", "").strip()
                 p_toks = data.get("prompt_eval_count", 0)
                 c_toks = data.get("eval_count", 0)
+                d_reason = str(data.get("done_reason") or data.get("finish_reason") or "stop")
 
                 # Update token accumulators
                 self.total_prompt_tokens += p_toks
@@ -869,6 +871,7 @@ class OllamaLLMProvider(LLMProvider):
                         thoughts_tokens=0,
                         total_tokens=p_toks + c_toks,
                         finish_reason="STOP",
+                        done_reason=d_reason,
                         latency_ms=latency,
                         cost_usd=0.0,
                     )
@@ -894,6 +897,7 @@ class OllamaLLMProvider(LLMProvider):
                                     thoughts_tokens=0,
                                     total_tokens=p_toks + c_toks,
                                     finish_reason="STOP",
+                                    done_reason=d_reason,
                                     error_message=f"Schema validation error: {val_err}",
                                     latency_ms=latency,
                                     cost_usd=0.0,
@@ -910,6 +914,7 @@ class OllamaLLMProvider(LLMProvider):
                             thoughts_tokens=0,
                             total_tokens=p_toks + c_toks,
                             finish_reason="STOP",
+                            done_reason=d_reason,
                             error_message=f"JSON decoding failed: {j_err}",
                             latency_ms=latency,
                             cost_usd=0.0,
@@ -925,6 +930,7 @@ class OllamaLLMProvider(LLMProvider):
                     thoughts_tokens=0,
                     total_tokens=p_toks + c_toks,
                     finish_reason="STOP",
+                    done_reason=d_reason,
                     latency_ms=latency,
                     cost_usd=0.0,
                 )

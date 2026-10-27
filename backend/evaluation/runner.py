@@ -247,6 +247,48 @@ class ComparativeEvaluator:
                     f"Expected {locked_chk}, calculated {current_chk}. Held-out labels were altered."
                 )
 
+        # Guard 4: Git working tree clean check
+        import subprocess
+        git_res = subprocess.run(
+            ["git", "status", "--porcelain", "-uno"],
+            cwd=str(ROOT),
+            capture_output=True,
+            text=True,
+        )
+        if git_res.returncode == 0 and git_res.stdout.strip():
+            raise RuntimeError(
+                "Evaluation Startup Guard: Git working tree is dirty. "
+                "Evaluations require a clean git tree to ensure reproducibility.\n"
+                f"Modified tracked files:\n{git_res.stdout.strip()}"
+            )
+
+        # Guard 5: eval_config.yaml hash verification
+        eval_cfg_path = ROOT / "eval_config.yaml"
+        if not eval_cfg_path.exists():
+            raise RuntimeError("Evaluation Startup Guard: eval_config.yaml not found.")
+        import yaml
+        with open(eval_cfg_path, "r", encoding="utf-8") as f:
+            eval_cfg_raw = yaml.safe_load(f)
+        stored_hash = eval_cfg_raw.get("config_hash")
+        cfg_copy = {k: v for k, v in eval_cfg_raw.items() if k != "config_hash"}
+        canonical_eval_cfg = json.dumps(cfg_copy, sort_keys=True, separators=(",", ":"))
+        expected_hash = hashlib.sha256(canonical_eval_cfg.encode("utf-8")).hexdigest()
+        if stored_hash != expected_hash:
+            raise RuntimeError(
+                f"Evaluation Startup Guard: eval_config.yaml hash mismatch! "
+                f"Stored: {stored_hash}, Expected: {expected_hash}"
+            )
+        self.pinned_config_hash = stored_hash
+
+        try:
+            self.commit_hash = subprocess.check_output(
+                ["git", "rev-parse", "--short", "HEAD"],
+                cwd=str(ROOT),
+                text=True,
+            ).strip()
+        except Exception:
+            self.commit_hash = "unknown"
+
         with open(DATA_FILE, "r", encoding="utf-8") as f:
             all_queries = json.load(f)
 
@@ -346,8 +388,9 @@ class ComparativeEvaluator:
             "retriever_description": "Hybrid dense MiniLM + BM25Okapi with Reciprocal Rank Fusion (RRF k=60) over full chunk store",
             "cost_hard_cap_usd": self.cost_hard_cap_usd,
             "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+            "git_commit": getattr(self, "commit_hash", "unknown"),
         }
-        cfg["config_hash"] = compute_config_hash(cfg)
+        cfg["config_hash"] = getattr(self, "pinned_config_hash", compute_config_hash(cfg))
         return cfg
 
     def _extract_workflow_eval(
@@ -459,6 +502,8 @@ class ComparativeEvaluator:
             "abstention_reason": ro.abstention_reason.value if (ro and ro.abstention_reason) else None,
             "confidence_score": ro.confidence_score if ro else 0.0,
             "raw_answer": full_text,
+            "raw_response": full_text,
+            "done_reason": getattr(getattr(self.llm_provider, "last_result", None), "done_reason", "stop"),
             "predicted_outcome": pred_outcome,
             "predicted_action": pred_action,
             "is_citation_failure": is_citation_failure,
@@ -605,6 +650,8 @@ class ComparativeEvaluator:
             "failure_class": f_class_a,
             "abstention_reason": None,
             "raw_answer": raw_answer_a,
+            "raw_response": raw_answer_a,
+            "done_reason": getattr(lr_a, "done_reason", "stop") if lr_a else "stop",
             "predicted_outcome": pred_outcome_a,
             "predicted_action": None,
             "is_citation_failure": False,

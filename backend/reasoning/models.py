@@ -61,6 +61,7 @@ class EvidenceCitation(BaseModel):
     relevance_reason: str = ""
     policy_version: Optional[str] = None
     stored_citation: Optional[str] = None
+    was_repaired: bool = False
 
     @model_validator(mode="after")
     def _compute_stored_citation(self) -> "EvidenceCitation":
@@ -136,6 +137,7 @@ class ReasoningOutput(BaseModel):
     reasoning_time_ms: float = 0.0
     model_used: str = "mock"
     raw_llm_response: Optional[str] = None
+    citation_repaired: int = 0
 
     @property
     def is_abstention(self) -> bool:

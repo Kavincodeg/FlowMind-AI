@@ -1,0 +1,25 @@
+models:
+  generation:
+    tag: llama3.1:8b
+    digest: 46e0c10c039e019119339687c3c1757cc81b9da49709a3b3924863ba87ca666e
+  embedding:
+    tag: sentence-transformers/all-MiniLM-L6-v2
+    digest: 1110a243fdf4706b3f48f1d95db1a4f5529b4d41
+alternative_models:
+- tag: qwen2.5:7b
+  digest: 845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e
+sampling:
+  temperature: 0.3
+  num_ctx: 8192
+  num_predict: 2048
+  seed: 42
+retrieval:
+  strategy: hybrid_dense_bm25_rrf
+  k: 8
+  score_threshold: 0.25
+  policy_filter: true
+  query_prefix: ''
+prompts:
+  system_b_prompt_hash: 5eea05ab258742c084410c520d9c269624978848e13e8f5e301dde53ad1af33e
+  system_a_prompt_hash: 72e63a2f4049c40addb01751cf15c7c5d5910aaa07a53ba1c087ede38999226e
+config_hash: e8e79130d66fe20cc2c0f577ef984c5b0e6d7925c4b47062f120e7171114c2cd

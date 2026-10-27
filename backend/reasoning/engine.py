@@ -249,11 +249,11 @@ class ReasoningEngine:
             ]
             stripped_source_ids = set()
 
-        # Step 6: Cross-check rationale text for stripped or unretrieved citation references
+        # Step 6: Cross-check rationale text for unretrieved citation references
         raw_rationale = str(output_data.get("rationale") or "")
         if self.enable_grounding_verification:
             hallucinated_refs = self._detect_unretrieved_references_in_text(
-                raw_rationale, valid_source_ids, stripped_source_ids, query_text=request.issue_summary
+                raw_rationale, valid_source_ids, query_text=request.issue_summary
             )
         else:
             hallucinated_refs = set()
@@ -304,6 +304,18 @@ class ReasoningEngine:
                 final_rationale = (
                     f"[Abstained due to citation integrity violation: Rationale referenced unretrieved source(s) "
                     f"{sorted(list(hallucinated_refs))} (CITATION_INTEGRITY_FAILURE)]. Original rationale: {raw_rationale}"
+                )
+
+        # Rule (c): A RECOMMENDATION needs at least one verified citation. Otherwise downgrade to CITATION_INTEGRITY_FAILURE.
+        if self.enable_grounding_verification and (status_str == "RECOMMENDATION_READY" or recommendation_dict is not None):
+            if len(verified_citations) == 0:
+                logger.warning("Recommendation produced with 0 verified citations. Downgrading to CITATION_INTEGRITY_FAILURE.")
+                status_str = "ABSTAINED"
+                abstention_reason = AbstentionReason.CITATION_INTEGRITY_FAILURE
+                recommendation_dict = None
+                final_rationale = (
+                    f"[Abstained due to citation integrity violation: Recommendation requires at least one verified citation, "
+                    f"but 0 valid citations were verified (CITATION_INTEGRITY_FAILURE)]. Original rationale: {raw_rationale}"
                 )
 
         # Step 7: Confidence score handling (strictly validated as float in _parse_and_validate_json)
@@ -418,6 +430,8 @@ class ReasoningEngine:
             abstention_reason = abstention_reason or AbstentionReason.INSUFFICIENT_EVIDENCE
 
         elapsed_ms = (time.perf_counter() - t0) * 1000
+        citations_repaired = getattr(self, "last_citations_repaired_count", 0)
+        retrieval_summary["citations_repaired"] = citations_repaired
 
         return ReasoningOutput(
             status=status_str,
@@ -434,6 +448,7 @@ class ReasoningEngine:
             reasoning_time_ms=round(elapsed_ms, 2),
             model_used=self.llm_provider.__class__.__name__,
             raw_llm_response=raw_response,
+            citation_repaired=citations_repaired,
         )
 
     # ------------------------------------------------------------------
@@ -618,7 +633,11 @@ class ReasoningEngine:
         version_map: Optional[Dict[Tuple[str, str, int], str]] = None,
         chunk_content_map: Optional[Dict[Tuple[str, str, int], str]] = None,
     ) -> Tuple[List[EvidenceCitation], Set[str]]:
-        """Filter out hallucinated citations and return verified citations + stripped source IDs."""
+        """Filter out hallucinated citations and return verified citations + stripped source IDs.
+        If a snippet is found in any retrieved chunk of the cited source, re-anchors chunk_index
+        to that chunk (tracked as citation_repaired). Keeps fail-closed behavior for unretrieved sources
+        or snippets absent from all retrieved chunks.
+        """
         if isinstance(valid_keys, tuple):
             valid_keys, extra_v_map = valid_keys
             if not version_map:
@@ -628,57 +647,93 @@ class ReasoningEngine:
 
         verified: List[EvidenceCitation] = []
         stripped_source_ids: Set[str] = set()
+        repaired_count: int = 0
+
+        def _norm(t: str) -> str:
+            clean = re.sub(r'[^a-zA-Z0-9]', ' ', t).lower()
+            return " ".join(clean.split())
 
         for c in citations_raw:
             source_type = c.get("source_type", "")
             source_id = c.get("source_id", "")
-            chunk_index = int(c.get("chunk_index", 0))
+            try:
+                chunk_index = int(c.get("chunk_index", 0))
+            except (ValueError, TypeError):
+                chunk_index = 0
 
-            # Verify presence in valid retrieved set and that chunk_index exists for the cited source
-            valid_source_chunk_indices = {k[2] for k in valid_keys if k[0] == source_type and k[1] == source_id and k[2] >= 0}
-            if not valid_source_chunk_indices or chunk_index not in valid_source_chunk_indices:
+            # Verify presence in valid retrieved set (source must be present in retrieved context)
+            valid_source_chunk_indices = {
+                k[2] for k in valid_keys if k[1] == source_id and k[2] >= 0
+            }
+            if not valid_source_chunk_indices:
                 stripped_source_ids.add(source_id)
                 logger.warning(
-                    "Suppressed citation %s#chunk_%d: chunk_index does not exist for cited source (retrieved indices: %s)",
-                    source_id, chunk_index, sorted(list(valid_source_chunk_indices))
+                    "Suppressed citation %s: source_id was not retrieved in context",
+                    source_id,
                 )
                 continue
 
-            # Deterministic check: snippet (or exact_quote) must be a substring of the cited chunk
-            quote = c.get("snippet") or c.get("exact_quote")
+            quote = c.get("snippet") or c.get("exact_quote") or ""
             is_mock_placeholder = bool(quote and (
                 quote.startswith("Historical ticket record")
                 or quote.startswith("Policy document")
                 or quote.startswith("Ticket details for billing")
                 or quote.startswith("Duplicate transactions shall be refunded")
             ))
+
+            was_repaired = False
+
             if chunk_content_map and quote and quote.strip() and not is_mock_placeholder:
-                chunk_text = chunk_content_map.get((source_type, source_id, chunk_index), "")
-                if not chunk_text:
-                    chunk_text = " ".join(v for k, v in chunk_content_map.items() if k[1] == source_id)
-                
-                # Check normalized substring (alphanumeric normalization to avoid markdown/punctuation spacing mismatches)
-                import re
-                clean_quote = re.sub(r'[^a-zA-Z0-9]', ' ', quote).lower()
-                clean_chunk = re.sub(r'[^a-zA-Z0-9]', ' ', chunk_text).lower()
-                norm_quote = " ".join(clean_quote.split())
-                norm_chunk = " ".join(clean_chunk.split())
-                if norm_quote not in norm_chunk and quote.strip() not in chunk_text:
-                    stripped_source_ids.add(source_id)
-                    logger.warning(
-                        "Suppressed citation: snippet '%s' is not a substring of chunk %s#chunk_%d",
-                        quote[:60], source_id, chunk_index
-                    )
-                    continue
+                norm_quote = _norm(quote)
+                cited_chunk_text = chunk_content_map.get((source_type, source_id, chunk_index), "")
+                if norm_quote and norm_quote in _norm(cited_chunk_text):
+                    # Direct match in cited chunk
+                    pass
+                else:
+                    # Search ALL retrieved chunks of the cited source
+                    found_cand_idx = None
+                    for (cand_st, cand_sid, cand_idx), cand_content in chunk_content_map.items():
+                        if cand_sid == source_id:
+                            if norm_quote in _norm(cand_content):
+                                found_cand_idx = cand_idx
+                                break
 
-            snippet_text = c.get("snippet") or c.get("exact_quote") or ""
+                    if found_cand_idx is not None:
+                        logger.info(
+                            "Re-anchored citation %s from chunk_%d to chunk_%d (citation_repaired)",
+                            source_id, chunk_index, found_cand_idx,
+                        )
+                        chunk_index = found_cand_idx
+                        was_repaired = True
+                        repaired_count += 1
+                    else:
+                        # Fail-closed: snippet is in NO retrieved chunk of that source
+                        stripped_source_ids.add(source_id)
+                        logger.warning(
+                            "Suppressed citation: snippet '%s' is not in any retrieved chunk of %s",
+                            quote[:60], source_id,
+                        )
+                        continue
+            else:
+                # When chunk_content_map is absent or snippet is empty/placeholder:
+                # Check if cited chunk_index is valid; if not, re-anchor to an existing chunk if available
+                if chunk_index not in valid_source_chunk_indices and -1 not in {k[2] for k in valid_keys if k[1] == source_id}:
+                    if valid_source_chunk_indices:
+                        chunk_index = min(valid_source_chunk_indices)
+                        was_repaired = True
+                        repaired_count += 1
+                    else:
+                        stripped_source_ids.add(source_id)
+                        continue
 
+            snippet_text = quote
             policy_version = c.get("policy_version")
             if not policy_version and version_map:
                 policy_version = (
                     version_map.get((source_type, source_id, chunk_index))
                     or version_map.get((source_type, source_id, -1))
                 )
+
             verified.append(
                 EvidenceCitation(
                     source_type=source_type,
@@ -687,47 +742,42 @@ class ReasoningEngine:
                     snippet=snippet_text,
                     relevance_reason=c.get("relevance_reason", ""),
                     policy_version=policy_version,
+                    was_repaired=was_repaired,
                 )
             )
+
+        self.last_citations_repaired_count = repaired_count
         return verified, stripped_source_ids
 
     def _detect_unretrieved_references_in_text(
         self,
         text: Optional[str],
         valid_source_ids: Set[str],
-        stripped_source_ids: Set[str],
         query_text: Optional[str] = None,
     ) -> Set[str]:
-        """Cross-check rationale text to ensure it does not mention stripped or unretrieved source IDs,
+        """Cross-check rationale text to ensure it does not mention unretrieved source IDs,
         ignoring tokens that appear in the customer query text itself."""
         if not text or not isinstance(text, str):
             return set()
         hallucinated = set()
         q_lower = query_text.lower() if query_text else ""
+        valid_lower = {v.lower() for v in valid_source_ids}
 
-        # 1. Any source_id explicitly stripped from the citations list
-        for sid in stripped_source_ids:
-            if sid and sid.lower() in text.lower():
-                if sid.lower() in q_lower:
-                    continue  # Ignore token if it appeared in the query itself (e.g. quoted injection)
-                hallucinated.add(sid)
-
-        # 2. Any ticket ID pattern (e.g. TKT-1234 or Ticket #1234) in text not in valid_source_ids
+        # 1. Any ticket ID pattern (e.g. TKT-1234 or Ticket #1234) in text not in valid_source_ids
         ticket_matches = re.findall(r"\bTKT-([A-Za-z0-9\-]+)\b", text, re.IGNORECASE)
         for num in ticket_matches:
             full_id = f"TKT-{num}"
             if full_id.lower() in q_lower:
                 continue  # Ignore token if it appeared in the customer query itself
-            # Check case-insensitive against valid IDs
-            if not any(v.lower() == full_id.lower() for v in valid_source_ids):
+            if full_id.lower() not in valid_lower:
                 hallucinated.add(full_id)
 
-        # 3. Any policy markdown references (e.g. some_policy.md) not in valid_source_ids
+        # 2. Any policy markdown references (e.g. some_policy.md) not in valid_source_ids
         policy_matches = re.findall(r"\b([a-zA-Z_0-9\-]+\.md)\b", text, re.IGNORECASE)
         for p_file in policy_matches:
             if p_file.lower() in q_lower:
                 continue  # Ignore token if it appeared in the customer query itself
-            if not any(v.lower() == p_file.lower() for v in valid_source_ids):
+            if p_file.lower() not in valid_lower:
                 hallucinated.add(p_file)
 
         return hallucinated

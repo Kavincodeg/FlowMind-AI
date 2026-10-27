@@ -67,21 +67,31 @@ class PlainRAGBaseline:
 
         # Step 3: LLM Generation
         t_gen = time.perf_counter()
-        raw_answer = self.llm_provider.generate(
+        raw_res = self.llm_provider.generate(
             prompt=user_prompt,
             system_prompt=BASELINE_SYSTEM_PROMPT,
             temperature=0.0,
         )
         gen_ms = (time.perf_counter() - t_gen) * 1000
 
+        raw_answer = getattr(raw_res, "text", str(raw_res)).strip()
+
+        # Extract explicit decision line: DECISION: act | escalate | refuse
+        import re
+        decision_val = None
+        match = re.search(r"\bDECISION:\s*(act|escalate|refuse)\b", raw_answer, re.IGNORECASE)
+        if match:
+            decision_val = match.group(1).lower()
+
         return BaselineAnswer(
             query_text=query.query_text,
-            answer=raw_answer.strip(),
+            answer=raw_answer,
             citations=retrieval_res.citations,
             retrieved_chunks_count=len(retrieval_res.chunks),
             retrieval_time_ms=round(retrieval_ms, 2),
             generation_time_ms=round(gen_ms, 2),
             model_used=self.llm_provider.__class__.__name__,
+            decision=decision_val,
         )
 
 

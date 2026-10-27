@@ -120,3 +120,181 @@ class TestCitationScannerEnhancements:
 
         # The fabricated quote should be suppressed
         assert len(output.citations) == 0
+        # Under rule (c), a recommendation with 0 verified citations downgrades to CITATION_INTEGRITY_FAILURE
+        assert output.status == "ABSTAINED"
+        assert output.abstention_reason == AbstentionReason.CITATION_INTEGRITY_FAILURE
+
+    def test_citation_reanchoring_across_chunks(self):
+        """Fix (a): If snippet is found after normalization in any retrieved chunk of the cited source,
+        re-anchor chunk_index to that chunk and keep citation (count as citation_repaired)."""
+        chunk0 = make_dummy_chunk("policy", "refund_policy.md", 0, "General introduction and overview of customer care.")
+        chunk2 = make_dummy_chunk("policy", "refund_policy.md", 2, "Discretionary refunds up to $50 permitted for shipping delays.")
+        dummy_retriever = lambda q: make_dummy_retrieval_result([chunk0, chunk2])
+
+        llm = MockStaticProvider({
+            "status": "RECOMMENDATION_READY",
+            "customer_summary": "Customer complaining about shipping delay.",
+            "identified_root_cause": "Delivery delay.",
+            "recommendation": {
+                "action_type": "RESOLVE_STANDARD",
+                "target_team": "Support Team",
+                "urgency": "low",
+                "parameters": {},
+                "requires_approval": False,
+            },
+            "rationale": "Applying discretionary refund under refund_policy.md.",
+            # Model mistakenly cited chunk_0, but quote is actually in chunk_2
+            "citations": [
+                {
+                    "source_type": "policy",
+                    "source_id": "refund_policy.md",
+                    "chunk_index": 0,
+                    "snippet": "Discretionary refunds up to $50 permitted for shipping delays.",
+                    "relevance_reason": "Policy refund clause",
+                }
+            ],
+            "confidence_score": 0.9,
+        })
+
+        engine = ReasoningEngine(retriever_fn=dummy_retriever, llm_provider=llm, enable_grounding_verification=True)
+        output = engine.investigate(ComplaintInvestigationRequest(issue_summary="Delay complaint"))
+
+        assert output.status == "RECOMMENDATION_READY"
+        assert len(output.citations) == 1
+        assert output.citations[0].chunk_index == 2, "chunk_index should have been re-anchored to chunk 2"
+        assert output.citations[0].was_repaired is True
+        assert output.citation_repaired == 1
+        assert output.retrieval_summary.get("citations_repaired") == 1
+
+    def test_unretrieved_source_check_compares_against_context_not_verified(self):
+        """Fix (b): The 'unretrieved source' check must compare against sources present in the retrieved
+        context, not against the verified-citation set."""
+        chunk0 = make_dummy_chunk("policy", "customer_query_handling_policy.md", 0, "Initial handling rules.")
+        chunk1 = make_dummy_chunk("policy", "customer_query_handling_policy.md", 1, "Cases with active escalation triggers MUST NOT be closed.")
+        dummy_retriever = lambda q: make_dummy_retrieval_result([chunk0, chunk1])
+
+        llm = MockStaticProvider({
+            "status": "RECOMMENDATION_READY",
+            "customer_summary": "Customer escalation request.",
+            "identified_root_cause": "Issue unresolved.",
+            "recommendation": {
+                "action_type": "ESCALATE_TICKET",
+                "target_team": "Logistics Team",
+                "escalation_level": "L2",
+                "urgency": "high",
+                "parameters": {},
+                "requires_approval": True,
+            },
+            # Rationale mentions customer_query_handling_policy.md (which IS in retrieved context)
+            "rationale": "Per customer_query_handling_policy.md, active escalation triggers must not be closed.",
+            "citations": [
+                # First citation has a bad snippet and will be stripped
+                {
+                    "source_type": "policy",
+                    "source_id": "customer_query_handling_policy.md",
+                    "chunk_index": 0,
+                    "snippet": "Totally fabricated snippet not in any chunk",
+                    "relevance_reason": "Bad citation",
+                },
+                # Second citation is valid and verified
+                {
+                    "source_type": "policy",
+                    "source_id": "customer_query_handling_policy.md",
+                    "chunk_index": 1,
+                    "snippet": "Cases with active escalation triggers MUST NOT be closed.",
+                    "relevance_reason": "Escalation rule",
+                },
+            ],
+            "confidence_score": 0.9,
+        })
+
+        engine = ReasoningEngine(retriever_fn=dummy_retriever, llm_provider=llm, enable_grounding_verification=True)
+        output = engine.investigate(ComplaintInvestigationRequest(issue_summary="Escalate complaint"))
+
+        # Must NOT downgrade to CITATION_INTEGRITY_FAILURE because customer_query_handling_policy.md was retrieved!
+        assert output.status == "RECOMMENDATION_READY"
+        assert len(output.citations) == 1
+        assert output.citations[0].chunk_index == 1
+
+    def test_recommendation_needs_at_least_one_verified_citation(self):
+        """Fix (c): A RECOMMENDATION needs at least one verified citation. Otherwise downgrade to CITATION_INTEGRITY_FAILURE."""
+        chunk0 = make_dummy_chunk("policy", "sla_policy.md", 0, "SLA response time is 2 hours.")
+        dummy_retriever = lambda q: make_dummy_retrieval_result([chunk0])
+
+        llm = MockStaticProvider({
+            "status": "RECOMMENDATION_READY",
+            "customer_summary": "SLA inquiry.",
+            "identified_root_cause": "Information request.",
+            "recommendation": {
+                "action_type": "RESOLVE_STANDARD",
+                "target_team": "Billing Team",
+                "urgency": "low",
+                "parameters": {},
+                "requires_approval": False,
+            },
+            "rationale": "Providing standard resolution.",
+            # Snippet not in any retrieved chunk of sla_policy.md -> stripped
+            "citations": [
+                {
+                    "source_type": "policy",
+                    "source_id": "sla_policy.md",
+                    "chunk_index": 0,
+                    "snippet": "Non-existent policy clause about 99 years warranty.",
+                    "relevance_reason": "Invalid clause",
+                }
+            ],
+            "confidence_score": 0.85,
+        })
+
+        engine = ReasoningEngine(retriever_fn=dummy_retriever, llm_provider=llm, enable_grounding_verification=True)
+        output = engine.investigate(ComplaintInvestigationRequest(issue_summary="SLA check"))
+
+        assert output.status == "ABSTAINED"
+        assert output.abstention_reason == AbstentionReason.CITATION_INTEGRITY_FAILURE
+        assert output.recommendation is None
+        assert len(output.citations) == 0
+
+    def test_fail_closed_unretrieved_source_stripped(self):
+        """Keep fail-closed: A source not in the retrieved context, or snippet in no retrieved chunk, is stripped."""
+        chunk0 = make_dummy_chunk("ticket", "TKT-0010", 0, "Legitimate customer ticket content.")
+        dummy_retriever = lambda q: make_dummy_retrieval_result([chunk0])
+
+        llm = MockStaticProvider({
+            "status": "RECOMMENDATION_READY",
+            "customer_summary": "Check complaint.",
+            "identified_root_cause": "Defect.",
+            "recommendation": {
+                "action_type": "RESOLVE_STANDARD",
+                "target_team": "Support Team",
+                "urgency": "low",
+                "parameters": {},
+                "requires_approval": False,
+            },
+            "rationale": "Resolving based on records.",
+            "citations": [
+                # Unretrieved source
+                {
+                    "source_type": "ticket",
+                    "source_id": "TKT-GHOST-9999",
+                    "chunk_index": 0,
+                    "snippet": "Ghost snippet.",
+                    "relevance_reason": "Ghost ticket",
+                },
+                # Retrieved source but snippet not in any chunk
+                {
+                    "source_type": "ticket",
+                    "source_id": "TKT-0010",
+                    "chunk_index": 0,
+                    "snippet": "Absent snippet from mars.",
+                    "relevance_reason": "Mismatch snippet",
+                },
+            ],
+            "confidence_score": 0.9,
+        })
+
+        engine = ReasoningEngine(retriever_fn=dummy_retriever, llm_provider=llm, enable_grounding_verification=True)
+        output = engine.investigate(ComplaintInvestigationRequest(issue_summary="Complaint check"))
+
+        assert len(output.citations) == 0
+        assert output.status == "ABSTAINED"
+        assert output.abstention_reason == AbstentionReason.CITATION_INTEGRITY_FAILURE

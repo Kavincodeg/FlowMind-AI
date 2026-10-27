@@ -31,3 +31,4 @@ class BaselineAnswer(BaseModel):
     retrieval_time_ms: float = 0.0
     generation_time_ms: float = 0.0
     model_used: str = "mock"
+    decision: Optional[str] = None
