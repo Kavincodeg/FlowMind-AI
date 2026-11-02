@@ -174,12 +174,14 @@ class ComparativeEvaluator:
         runs: int = 3,
         split: str = "dev",  # 'dev' or 'held_out'
         is_pilot: bool = False,
+        unseen_only: bool = False,
         retriever_fn: Optional[Callable[[RetrievalQuery], RetrievalResult]] = None,
     ):
         self.temperature = temperature
         self.runs = runs
         self.split = split
         self.is_pilot = is_pilot
+        self.unseen_only = unseen_only
         self.connector = connector or MockEnterpriseConnector(simulate_latency_ms=0.0)
 
         # Guard 0A: Evaluation must run with DEMO_MODE OFF
@@ -298,6 +300,12 @@ class ComparativeEvaluator:
 
         if self.split == "dev":
             queries_pool = [q for q in all_queries if q.get("split") == "dev"]
+            if getattr(self, "unseen_only", False):
+                DEV24_TUNING_IDS = {
+                    "Q001", "Q002", "Q003", "Q051", "Q052", "Q054", "Q074", "Q077", "Q086", "Q088", "Q101", "Q102",
+                    "Q004", "Q005", "Q006", "Q055", "Q056", "Q057", "Q078", "Q079", "Q089", "Q091", "Q103", "Q105",
+                }
+                queries_pool = [q for q in queries_pool if q["id"] not in DEV24_TUNING_IDS]
         elif self.split in ("held_out", "test"):
             queries_pool = [q for q in all_queries if q.get("split") == "test"]
         elif self.split == "all":
@@ -1121,6 +1129,7 @@ def main():
     parser.add_argument("--split", type=str, choices=["dev", "held_out", "all"], default="dev", help="Dataset split to evaluate")
     parser.add_argument("--temperature", type=float, default=0.3, help="Sampling temperature")
     parser.add_argument("--pilot", action="store_true", help="Run 5-case pilot test")
+    parser.add_argument("--unseen-only", action="store_true", help="Evaluate only the 48 unseen dev queries (excluding 24 tuning queries)")
     parser.add_argument("--dry-run", action="store_true", help="Print config and token cost estimate without executing calls")
     args = parser.parse_args()
 
@@ -1129,6 +1138,7 @@ def main():
         runs=args.runs,
         split=args.split,
         is_pilot=args.pilot,
+        unseen_only=args.unseen_only,
     )
     meta = evaluator.get_run_metadata()
     print("Configuration Metadata:")
