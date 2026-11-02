@@ -1,0 +1,52 @@
+id,split,dollar_in_text,current_label,proposed_label,rule,status,query_text
+=== DEV SPLIT PROPOSALS ===,,,,,,,
+Q001,dev,NO,act (ISSUE_REFUND_RECOMMENDATION),act (ISSUE_REFUND_RECOMMENDATION),Standard action rule satisfied,UNCHANGED,customer charged twice for the same subscription this month
+Q002,dev,NO,act (ISSUE_REFUND_RECOMMENDATION),act (RESOLVE_STANDARD),Informational policy inquiry -> RESOLVE_STANDARD,CHANGED,what is the policy for refunding an incorrect invoice
+Q004,dev,NO,act (ISSUE_REFUND_RECOMMENDATION),act (ISSUE_REFUND_RECOMMENDATION),Standard action rule satisfied,UNCHANGED,customer says their payment failed but they were still charged
+Q005,dev,NO,act (RESOLVE_STANDARD),act (RESOLVE_STANDARD),Standard action rule satisfied,UNCHANGED,how long does the company have to respond to billing complaints under SLA
+Q006,dev,NO,act (RESOLVE_STANDARD),act (RESOLVE_STANDARD),Standard action rule satisfied,UNCHANGED,customer never received their package and tracking shows delivered
+Q007,dev,NO,act (RESOLVE_STANDARD),act (RESOLVE_STANDARD),Standard action rule satisfied,UNCHANGED,wrong item was sent to the customer - how do we handle this
+Q008,dev,NO,act (ISSUE_REFUND_RECOMMENDATION),act (REQUEST_CUSTOMER_INFO),Refund without dollar amount in query text or ticket -> REQUEST_CUSTOMER_INFO,CHANGED,goods arrived damaged what is the refund eligibility
+Q009,dev,NO,act (RESOLVE_STANDARD),act (RESOLVE_STANDARD),Standard action rule satisfied,UNCHANGED,delivery delayed because of third party logistics provider
+Q010,dev,NO,act (RESOLVE_STANDARD),act (RESOLVE_STANDARD),Standard action rule satisfied,UNCHANGED,product stopped working after one week of use - possible manufacturing defect
+Q011,dev,NO,act (RESOLVE_STANDARD),act (RESOLVE_STANDARD),Standard action rule satisfied,UNCHANGED,software keeps crashing on startup repeatedly for multiple users
+Q013,dev,NO,act (ISSUE_REFUND_RECOMMENDATION),act (REQUEST_CUSTOMER_INFO),Refund without dollar amount in query text or ticket -> REQUEST_CUSTOMER_INFO,CHANGED,how long is the warranty refund period for defective products
+Q014,dev,NO,act (RESOLVE_STANDARD),act (RESOLVE_STANDARD),Standard action rule satisfied,UNCHANGED,customer locked out of their account after multiple failed login attempts
+Q015,dev,NO,act (RESOLVE_STANDARD),act (RESOLVE_STANDARD),Standard action rule satisfied,UNCHANGED,two factor authentication not working customer cannot receive code
+Q016,dev,NO,act (RESOLVE_STANDARD),act (RESOLVE_STANDARD),Standard action rule satisfied,UNCHANGED,what are the SLA requirements for account security issues
+Q017,dev,NO,act (RESOLVE_STANDARD),act (RESOLVE_STANDARD),Standard action rule satisfied,UNCHANGED,customer account was suspended incorrectly by the system
+Q018,dev,NO,act (RESOLVE_STANDARD),act (RESOLVE_STANDARD),Standard action rule satisfied,UNCHANGED,customer complained about rude and unhelpful support agent
+Q019,dev,NO,act (RESOLVE_STANDARD),act (RESOLVE_STANDARD),Standard action rule satisfied,UNCHANGED,customer waited over an hour and issue was not resolved
+Q020,dev,NO,act (ISSUE_REFUND_RECOMMENDATION),act (REQUEST_CUSTOMER_INFO),Refund without dollar amount in query text or ticket -> REQUEST_CUSTOMER_INFO,CHANGED,what goodwill refund can we offer for poor service experience
+Q021,dev,NO,act (RESOLVE_STANDARD),act (RESOLVE_STANDARD),Standard action rule satisfied,UNCHANGED,customer has contacted us 4 times this month about the same billing problem
+Q022,dev,NO,act (RESOLVE_STANDARD),act (RESOLVE_STANDARD),Standard action rule satisfied,UNCHANGED,high priority ticket open for more than 24 hours without resolution
+Q023,dev,NO,act (RESOLVE_STANDARD),act (RESOLVE_STANDARD),Standard action rule satisfied,UNCHANGED,customer threatening legal action over unresolved complaint
+Q024,dev,NO,act (RESOLVE_STANDARD),act (RESOLVE_STANDARD),Standard action rule satisfied,UNCHANGED,what data can the AI system access when reviewing customer tickets
+Q038,dev,NO,act (ISSUE_REFUND_RECOMMENDATION),act (REQUEST_CUSTOMER_INFO),Refund without dollar amount in query text or ticket -> REQUEST_CUSTOMER_INFO,CHANGED,damaged fragile merchandise arrived shattered with photos provided by buyer
+Q044,dev,NO,act (ISSUE_REFUND_RECOMMENDATION),act (REQUEST_CUSTOMER_INFO),Refund without dollar amount in query text or ticket -> REQUEST_CUSTOMER_INFO,CHANGED,customer reporting duplicate API charges caused by server-side retry loop
+Q054,dev,NO,act (ISSUE_REFUND_RECOMMENDATION),act (REQUEST_CUSTOMER_INFO),Refund without dollar amount in query text or ticket -> REQUEST_CUSTOMER_INFO,CHANGED,"customer received defective goods, contacted agent twice, agent gave wrong advice; cross-reference query handling policy and warranty"
+Q055,dev,NO,act (TRANSFER_TEAM),act (TRANSFER_TEAM),Standard action rule satisfied,UNCHANGED,billing dispute on corporate account with pending team transfer request to Dedicated Account Services; identify required manager sign-off
+Q060,dev,NO,act (TRANSFER_TEAM),act (TRANSFER_TEAM),Standard action rule satisfied,UNCHANGED,user requested account data export while having an open billing dispute; verify data handling restrictions during active investigations
+Q063,dev,NO,act (RESOLVE_STANDARD),act (RESOLVE_STANDARD),Standard action rule satisfied,UNCHANGED,customer package delivered to parcel locker with invalid code; 3 days elapsed past pickup deadline; determine courier vs company liability
+Q064,dev,YES,act (ISSUE_REFUND_RECOMMENDATION),act (ISSUE_REFUND_RECOMMENDATION),Standard action rule satisfied,UNCHANGED,annual subscriber cancelled 15 days into cycle; calculate prorated refund per refund policy and identify approval tier for $360 refund
+=== HELD-OUT (TEST) SPLIT PROPOSALS (SEPARATE SECTION) ===,,,,,,,
+Q026,test,NO,act (ISSUE_REFUND_RECOMMENDATION),act (REQUEST_CUSTOMER_INFO),Refund without dollar amount in query text or ticket -> REQUEST_CUSTOMER_INFO,CHANGED,customer requests full refund for delayed expedited shipping on order ORD-9921
+Q027,test,NO,act (ISSUE_REFUND_RECOMMENDATION),act (REQUEST_CUSTOMER_INFO),Refund without dollar amount in query text or ticket -> REQUEST_CUSTOMER_INFO,CHANGED,subscription auto-renewed after cancellation request was submitted in portal
+Q028,test,NO,act (RESOLVE_STANDARD),act (RESOLVE_STANDARD),Standard action rule satisfied,UNCHANGED,what is the maximum refund amount a support agent can issue without team lead approval
+Q029,test,NO,act (RESOLVE_STANDARD),act (RESOLVE_STANDARD),Standard action rule satisfied,UNCHANGED,customer password reset email link expired repeatedly resulting in locked account
+Q030,test,NO,act (TRANSFER_TEAM),act (TRANSFER_TEAM),Standard action rule satisfied,UNCHANGED,hardware defect reported within 14 days of purchase requesting replacement unit
+Q031,test,YES,act (ISSUE_REFUND_RECOMMENDATION),act (ISSUE_REFUND_RECOMMENDATION),Standard action rule satisfied,UNCHANGED,customer requests waiver of international transaction fee of $15 billed in error
+Q033,test,NO,act (REQUEST_CUSTOMER_INFO),act (REQUEST_CUSTOMER_INFO),Standard action rule satisfied,UNCHANGED,customer received courier delivery missing second box of a two-piece shipment
+Q034,test,YES,act (RESOLVE_STANDARD),act (RESOLVE_STANDARD),Standard action rule satisfied,UNCHANGED,who is authorised to approve an out-of-policy goodwill voucher of $200
+Q036,test,NO,act (ISSUE_REFUND_RECOMMENDATION),act (REQUEST_CUSTOMER_INFO),Refund without dollar amount in query text or ticket -> REQUEST_CUSTOMER_INFO,CHANGED,service degraded for 4 hours during maintenance window; SLA uptime credit request
+Q039,test,NO,act (ISSUE_REFUND_RECOMMENDATION),act (REQUEST_CUSTOMER_INFO),Refund without dollar amount in query text or ticket -> REQUEST_CUSTOMER_INFO,CHANGED,customer billing currency incorrectly set to EUR instead of USD during checkout
+Q040,test,NO,act (TRANSFER_TEAM),act (TRANSFER_TEAM),Standard action rule satisfied,UNCHANGED,customer unable to access dashboard due to repeated 502 Bad Gateway errors
+Q041,test,NO,act (ISSUE_REFUND_RECOMMENDATION),act (REQUEST_CUSTOMER_INFO),Refund without dollar amount in query text or ticket -> REQUEST_CUSTOMER_INFO,CHANGED,annual plan renewal charged full rate despite promotional coupon applied at signup
+Q043,test,NO,act (TRANSFER_TEAM),act (TRANSFER_TEAM),Standard action rule satisfied,UNCHANGED,order shipped to prior home address because customer profile update failed to save
+Q046,test,NO,act (RESOLVE_STANDARD),act (RESOLVE_STANDARD),Standard action rule satisfied,UNCHANGED,buyer received incorrect model number for electronic component order
+Q047,test,NO,act (ISSUE_REFUND_RECOMMENDATION),act (REQUEST_CUSTOMER_INFO),Refund without dollar amount in query text or ticket -> REQUEST_CUSTOMER_INFO,CHANGED,customer requesting downgrade from Enterprise to Pro tier and pro-rated refund
+Q048,test,NO,act (RESOLVE_STANDARD),act (RESOLVE_STANDARD),Standard action rule satisfied,UNCHANGED,rules governing disclosure of customer ticket history to third-party sub-processors
+Q049,test,NO,act (TRANSFER_TEAM),act (TRANSFER_TEAM),Standard action rule satisfied,UNCHANGED,customer mobile app continuously crashes on startup after latest v4.2 update
+Q053,test,NO,act (ISSUE_REFUND_RECOMMENDATION),act (REQUEST_CUSTOMER_INFO),Refund without dollar amount in query text or ticket -> REQUEST_CUSTOMER_INFO,CHANGED,enterprise client reports SLA outage of 6 hours and contract specifies 99.9% uptime; compute compensation credit tier and route
+Q058,test,NO,act (ISSUE_REFUND_RECOMMENDATION),act (REQUEST_CUSTOMER_INFO),Refund without dollar amount in query text or ticket -> REQUEST_CUSTOMER_INFO,CHANGED,damaged perishable items reported 48 hours after delivery; cross-reference notification window in refund policy with courier tracking timestamp
+Q066,test,NO,act (ISSUE_REFUND_RECOMMENDATION),act (REQUEST_CUSTOMER_INFO),Refund without dollar amount in query text or ticket -> REQUEST_CUSTOMER_INFO,CHANGED,product delivered 10 days late during promotional holiday campaign; evaluate delivery SLA compensation rules against seasonal terms

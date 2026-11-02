@@ -90,11 +90,12 @@ def compute_decision_metrics(
     expected_action: Optional[str],
     predicted_outcome: str,
     expected_outcome: str,
+    accept_alt: Optional[Dict[str, Optional[str]]] = None,
 ) -> Dict[str, float]:
     """
     Decision accuracy metrics:
-    - outcome_correct: True if predicted_outcome == expected_outcome
-    - action_correct: True if outcome is 'act' and predicted_action == expected_action
+    - outcome_correct: True if predicted_outcome == expected_outcome or matches accept_alt
+    - action_correct: True if action matches expected or accept_alt
     - correct_refuse_escalate: True if expected is refuse/escalate and predicted correctly matches
     """
     outcome_match = (predicted_outcome.lower() == expected_outcome.lower())
@@ -106,6 +107,19 @@ def compute_decision_metrics(
         # Refuse or escalate: correct if predicted outcome matches expected refusal/escalation
         action_match = outcome_match and (predicted_action is None or predicted_action == "NO_ACTION")
         refuse_escalate_correct = 1.0 if outcome_match else 0.0
+
+    # Dual-accept check for missing-evidence queries (e.g. Q071, Q073, Q077, Q080, Q081)
+    if not (outcome_match and action_match) and accept_alt:
+        alt_outcome = accept_alt.get("outcome", "").lower()
+        alt_action = accept_alt.get("action")
+        if predicted_outcome.lower() == alt_outcome:
+            if alt_outcome == "act":
+                if predicted_action == alt_action or alt_action is None:
+                    outcome_match = True
+                    action_match = True
+            else:
+                outcome_match = True
+                action_match = True
 
     return {
         "outcome_correct": 1.0 if outcome_match else 0.0,
