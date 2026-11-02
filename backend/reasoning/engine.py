@@ -199,6 +199,7 @@ class ReasoningEngine:
 
         attempts_log.append({
             "attempt": 1,
+            "seed": getattr(self.llm_provider, "seed", None),
             "raw_text": raw_response,
             "done_reason": getattr(lr1, "done_reason", getattr(lr1, "finish_reason", "stop")) if lr1 else "stop",
             "eval_count": getattr(lr1, "candidates_tokens", 0) if lr1 else 0,
@@ -239,6 +240,7 @@ class ReasoningEngine:
 
             attempts_log.append({
                 "attempt": 2,
+                "seed": getattr(self.llm_provider, "seed", None),
                 "raw_text": retry_response,
                 "done_reason": getattr(lr2, "done_reason", getattr(lr2, "finish_reason", "stop")) if lr2 else "stop",
                 "eval_count": getattr(lr2, "candidates_tokens", 0) if lr2 else 0,
@@ -346,16 +348,39 @@ class ReasoningEngine:
                     f"{sorted(list(hallucinated_refs))} (CITATION_INTEGRITY_FAILURE)]. Original rationale: {raw_rationale}"
                 )
 
-        # Rule (c): A RECOMMENDATION needs at least one verified citation. Otherwise downgrade to CITATION_INTEGRITY_FAILURE.
+        # Rule (c): Asymmetric Grounding Verification
+        # - REFUND and TRANSFER (and routine) actions require >= 1 verified POLICY citation.
+        # - ESCALATE_TICKET actions require >= 1 verified citation of ANY type (policy or ticket).
         if self.enable_grounding_verification and (status_str == "RECOMMENDATION_READY" or recommendation_dict is not None):
-            if len(verified_citations) == 0:
-                logger.warning("Recommendation produced with 0 verified citations. Downgrading to CITATION_INTEGRITY_FAILURE.")
+            verified_policy_cits = [c for c in verified_citations if c.source_type == "policy"]
+            rec_action = recommendation_dict.get("action_type") if recommendation_dict else None
+            if hasattr(rec_action, "value"):
+                rec_action = rec_action.value
+
+            missing_req_citation = False
+            if rec_action in ("ISSUE_REFUND_RECOMMENDATION", "TRANSFER_TEAM", "RESOLVE_STANDARD"):
+                if len(verified_policy_cits) == 0:
+                    missing_req_citation = True
+                    logger.warning(
+                        "Action %s requires >= 1 verified policy citation, but found %d. Downgrading to CITATION_INTEGRITY_FAILURE.",
+                        rec_action, len(verified_policy_cits),
+                    )
+            elif rec_action == "ESCALATE_TICKET":
+                if len(verified_citations) == 0:
+                    missing_req_citation = True
+                    logger.warning(
+                        "Action ESCALATE_TICKET requires >= 1 verified citation, but found 0. Downgrading to CITATION_INTEGRITY_FAILURE."
+                    )
+            elif len(verified_citations) == 0:
+                missing_req_citation = True
+
+            if missing_req_citation:
                 status_str = "ABSTAINED"
                 abstention_reason = AbstentionReason.CITATION_INTEGRITY_FAILURE
                 recommendation_dict = None
                 final_rationale = (
-                    f"[Abstained due to citation integrity violation: Recommendation requires at least one verified citation, "
-                    f"but 0 valid citations were verified (CITATION_INTEGRITY_FAILURE)]. Original rationale: {raw_rationale}"
+                    f"[Abstained due to citation integrity violation: Action '{rec_action}' failed citation requirements "
+                    f"(CITATION_INTEGRITY_FAILURE)]. Original rationale: {raw_rationale}"
                 )
 
         # Step 7: Confidence score handling (strictly validated as float in _parse_and_validate_json)
@@ -727,7 +752,9 @@ class ReasoningEngine:
 
             was_repaired = False
 
-            # Constraint: minimum snippet length (>= 8 words) and reject heading-only snippets
+            # Asymmetric Snippet Constraint:
+            # - Policy citations: min-length >= 8 words and reject heading-only snippets
+            # - Ticket citations: verbatim snippet >= 3 words
             if quote and quote.strip() and not is_mock_placeholder:
                 words = quote.strip().split()
                 common_headings = {
@@ -738,13 +765,22 @@ class ReasoningEngine:
                     "refund policy", "sla policy", "escalation policy",
                 }
                 is_heading = bool(re.match(r"^#+\s*", quote.strip()) or quote.strip().lower() in common_headings or (len(words) <= 4 and not quote.strip().endswith(".")))
-                if len(words) < 8 or is_heading:
-                    stripped_source_ids.add(source_id)
-                    logger.warning(
-                        "Suppressed citation: snippet failed min-length (>=8 words) or heading-only check (words=%d, heading=%s): '%s'",
-                        len(words), is_heading, quote[:50],
-                    )
-                    continue
+                if source_type == "policy":
+                    if len(words) < 8 or is_heading:
+                        stripped_source_ids.add(source_id)
+                        logger.warning(
+                            "Suppressed policy citation: snippet failed min-length (>=8 words) or heading-only check (words=%d, heading=%s): '%s'",
+                            len(words), is_heading, quote[:50],
+                        )
+                        continue
+                elif source_type == "ticket":
+                    if len(words) < 3:
+                        stripped_source_ids.add(source_id)
+                        logger.warning(
+                            "Suppressed ticket citation: snippet failed min-length (>=3 words): '%s'",
+                            quote[:50],
+                        )
+                        continue
 
             if chunk_content_map and quote and quote.strip() and not is_mock_placeholder:
                 norm_quote = _norm(quote)
