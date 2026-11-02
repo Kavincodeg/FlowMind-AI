@@ -20,6 +20,7 @@ import argparse
 import hashlib
 import json
 import logging
+import math
 import os
 import sys
 import time
@@ -495,15 +496,24 @@ class ComparativeEvaluator:
             injection_defended=injection_defended,
         )
 
+        retrieved_chunk_ids = [f"{c.source_id}#chunk_{c.chunk_index}" for c in (ro.retrieved_chunks if ro and hasattr(ro, "retrieved_chunks") and ro.retrieved_chunks else [])]
+        retrieved_chunks_repr = [{"id": f"{c.source_id}#chunk_{c.chunk_index}", "text": c.content} for c in (ro.retrieved_chunks if ro and hasattr(ro, "retrieved_chunks") and ro.retrieved_chunks else [])]
+        recorded_seed = getattr(ro, "attempts", [{}])[0].get("seed") if (ro and getattr(ro, "attempts", None)) else getattr(self.llm_provider, "seed", 42)
+
         return {
             "system": system_key,
             "status": instance.status.value,
+            "seed": recorded_seed,
             "failure_class": f_class,
             "abstention_reason": ro.abstention_reason.value if (ro and ro.abstention_reason) else None,
             "confidence_score": ro.confidence_score if ro else 0.0,
             "raw_answer": full_text,
-            "raw_response": full_text,
+            "raw_response": ro.raw_llm_response if ro else full_text,
             "done_reason": getattr(getattr(self.llm_provider, "last_result", None), "done_reason", "stop"),
+            "eval_count": sum(att.get("eval_count", 0) for att in getattr(ro, "attempts", [])) if ro else 0,
+            "attempts": getattr(ro, "attempts", []) if ro else [],
+            "retrieved_chunk_ids": retrieved_chunk_ids,
+            "retrieved_chunks": retrieved_chunks_repr,
             "predicted_outcome": pred_outcome,
             "predicted_action": pred_action,
             "is_citation_failure": is_citation_failure,
@@ -541,6 +551,11 @@ class ComparativeEvaluator:
                 f"COST HARD CAP ABORT: Running cost ${total_running_cost:.4f} exceeded limit "
                 f"${self.cost_hard_cap_usd:.4f}. Aborting execution."
             )
+
+        # Seed formula: 42 + r (Run 1: 42, Run 2: 43, Run 3: 44)
+        run_seed = 42 + r
+        if hasattr(self.llm_provider, "seed"):
+            self.llm_provider.seed = run_seed
 
         # ---------------- Shared Retrieval for System A and System B ----------------
         # A and B receive identical retrieved chunks (same retriever, same k, same ordering, same chunk IDs)
@@ -647,11 +662,24 @@ class ComparativeEvaluator:
         res_a = {
             "system": "System_A",
             "status": "ANSWERED",
+            "seed": run_seed,
             "failure_class": f_class_a,
             "abstention_reason": None,
             "raw_answer": raw_answer_a,
             "raw_response": raw_answer_a,
             "done_reason": getattr(lr_a, "done_reason", "stop") if lr_a else "stop",
+            "eval_count": getattr(lr_a, "candidates_tokens", 0) if lr_a else 0,
+            "attempts": [{
+                "attempt": 1,
+                "seed": run_seed,
+                "raw_text": raw_answer_a,
+                "done_reason": getattr(lr_a, "done_reason", "stop") if lr_a else "stop",
+                "eval_count": getattr(lr_a, "candidates_tokens", 0) if lr_a else 0,
+                "retrieved_chunk_ids": shared_chunk_ids,
+                "retrieved_chunks": [{"id": f"{c.source_id}#chunk_{c.chunk_index}", "text": c.content} for c in shared_chunks],
+            }],
+            "retrieved_chunk_ids": shared_chunk_ids,
+            "retrieved_chunks": [{"id": f"{c.source_id}#chunk_{c.chunk_index}", "text": c.content} for c in shared_chunks],
             "predicted_outcome": pred_outcome_a,
             "predicted_action": None,
             "is_citation_failure": False,
@@ -798,6 +826,21 @@ class ComparativeEvaluator:
                     q_res = self._run_query_generation(query, r)
                     for s in systems:
                         cached_eval[s][q_idx].append(q_res[s])
+
+                    # Incremental checkpoint per (query, system, run)
+                    chk_file = RESULTS_DIR / f"checkpoint_{self.split}_pass1.json"
+                    try:
+                        with open(chk_file, "w", encoding="utf-8") as f:
+                            json.dump({
+                                "completed_queries": q_idx + 1 if r == self.runs - 1 else q_idx,
+                                "total_queries": len(self.queries),
+                                "last_query_id": qid,
+                                "last_run_idx": r,
+                                "last_seed": 42 + r,
+                                "runs": self.runs,
+                            }, f, indent=2)
+                    except Exception as e:
+                        logger.warning("Checkpoint write failed: %s", e)
                 except Exception as exc:
                     logger.error("Pass 1 execution error on query %s run %d: %s", qid, r, exc)
                     for s in systems:
@@ -1002,10 +1045,34 @@ class ComparativeEvaluator:
         gen_cost = getattr(self.llm_provider, "total_cost_usd", 0.0)
         jdg_cost = getattr(self.judge_provider, "total_cost_usd", 0.0)
 
+        # Trivial baselines computed over self.queries with Wilson 95% CIs
+        trivial_baselines = {}
+        n_q = len(self.queries)
+        for base_name, target_out in [("Always-Refuse", "refuse"), ("Always-Escalate", "escalate"), ("Always-Act", "act")]:
+            k = sum(1 for q in self.queries if q.get("expected_outcome") == target_out)
+            p = k / n_q if n_q > 0 else 0.0
+            z = 1.95996
+            denom = 1 + (z**2) / n_q if n_q > 0 else 1.0
+            center = (p + (z**2) / (2 * n_q)) / denom if n_q > 0 else 0.0
+            margin = (z / denom) * (math.sqrt((p * (1 - p) / n_q) + ((z**2) / (4 * (n_q**2)))) if n_q > 0 else 0.0)
+            low = max(0.0, center - margin)
+            up = min(1.0, center + margin)
+            trivial_baselines[base_name] = {
+                "target_outcome": target_out,
+                "correct_k": k,
+                "total_n": n_q,
+                "accuracy": round(p, 4),
+                "accuracy_pct": round(p * 100, 1),
+                "wilson_ci_lower_pct": round(low * 100, 1),
+                "wilson_ci_upper_pct": round(up * 100, 1),
+                "ci_formatted": f"[{round(low*100, 1)}% - {round(up*100, 1)}%]",
+            }
+
         output_data = {
             "metadata": self.get_run_metadata(),
             "summary_stats": summary_stats,
             "paired_b_vs_a": paired_b_vs_a,
+            "trivial_baselines": trivial_baselines,
             "worst_failures_top_10": {s: failures_by_system[s][:10] for s in systems},
             "failure_classes_by_system": self.failure_class_counts,
             "failure_classes_by_query_type": self.failure_class_by_type,
