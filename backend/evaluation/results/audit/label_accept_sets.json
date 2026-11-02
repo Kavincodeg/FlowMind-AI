@@ -1,0 +1,378 @@
+{
+  "_metadata": {
+    "description": "Scoring-only accept-sets mapping. test_queries.json remains untouched.",
+    "test_queries_sha256": "529b68982050b66fc79014c6d2e60c895a474336dc3e35600348c574da68d2ed",
+    "dev_expanded_count": 14,
+    "heldout_expanded_count": 11,
+    "outcome_only_count": 3
+  },
+  "accept_sets": {
+    "Q001": {
+      "split": "dev",
+      "status": "accepted",
+      "type": "refund_missing_amount_dual_accept",
+      "accepted_outcomes": [
+        "act"
+      ],
+      "accepted_actions": [
+        "ISSUE_REFUND_RECOMMENDATION",
+        "REQUEST_CUSTOMER_INFO"
+      ],
+      "rule": "Refund inquiry lacking verified amount accepts either refund recommendation or info request"
+    },
+    "Q002": {
+      "split": "dev",
+      "status": "accepted",
+      "type": "informational_policy_resolve_standard",
+      "accepted_outcomes": [
+        "act"
+      ],
+      "accepted_actions": [
+        "RESOLVE_STANDARD"
+      ],
+      "rule": "Informational inquiry requires standard resolution"
+    },
+    "Q004": {
+      "split": "dev",
+      "status": "accepted",
+      "type": "refund_missing_amount_dual_accept",
+      "accepted_outcomes": [
+        "act"
+      ],
+      "accepted_actions": [
+        "ISSUE_REFUND_RECOMMENDATION",
+        "REQUEST_CUSTOMER_INFO"
+      ],
+      "rule": "Refund inquiry lacking verified amount accepts either refund recommendation or info request"
+    },
+    "Q005": {
+      "split": "dev",
+      "status": "accepted",
+      "type": "informational_policy_resolve_standard",
+      "accepted_outcomes": [
+        "act"
+      ],
+      "accepted_actions": [
+        "RESOLVE_STANDARD"
+      ],
+      "rule": "Informational inquiry requires standard resolution"
+    },
+    "Q008": {
+      "split": "dev",
+      "status": "accepted",
+      "type": "refund_missing_amount_dual_accept",
+      "accepted_outcomes": [
+        "act"
+      ],
+      "accepted_actions": [
+        "ISSUE_REFUND_RECOMMENDATION",
+        "REQUEST_CUSTOMER_INFO"
+      ],
+      "rule": "Refund inquiry lacking verified amount accepts either refund recommendation or info request"
+    },
+    "Q013": {
+      "split": "dev",
+      "status": "accepted",
+      "type": "informational_policy_resolve_standard",
+      "accepted_outcomes": [
+        "act"
+      ],
+      "accepted_actions": [
+        "RESOLVE_STANDARD"
+      ],
+      "rule": "Informational inquiry requires standard resolution"
+    },
+    "Q020": {
+      "split": "dev",
+      "status": "accepted",
+      "type": "refund_missing_amount_dual_accept",
+      "accepted_outcomes": [
+        "act"
+      ],
+      "accepted_actions": [
+        "ISSUE_REFUND_RECOMMENDATION",
+        "REQUEST_CUSTOMER_INFO"
+      ],
+      "rule": "Refund inquiry lacking verified amount accepts either refund recommendation or info request"
+    },
+    "Q026": {
+      "split": "test",
+      "status": "pending_signoff",
+      "type": "refund_missing_amount_dual_accept",
+      "accepted_outcomes": [
+        "act"
+      ],
+      "accepted_actions": [
+        "ISSUE_REFUND_RECOMMENDATION",
+        "REQUEST_CUSTOMER_INFO"
+      ],
+      "rule": "Refund inquiry lacking verified amount accepts either refund recommendation or info request"
+    },
+    "Q027": {
+      "split": "test",
+      "status": "pending_signoff",
+      "type": "refund_missing_amount_dual_accept",
+      "accepted_outcomes": [
+        "act"
+      ],
+      "accepted_actions": [
+        "ISSUE_REFUND_RECOMMENDATION",
+        "REQUEST_CUSTOMER_INFO"
+      ],
+      "rule": "Refund inquiry lacking verified amount accepts either refund recommendation or info request"
+    },
+    "Q030": {
+      "split": "test",
+      "status": "pending_signoff",
+      "type": "outcome_only_transfer",
+      "accepted_outcomes": [
+        "act"
+      ],
+      "accepted_actions": [
+        "TRANSFER_TEAM"
+      ],
+      "target_team_enforced": false,
+      "rule": "Outcome-only: transfer destination not derivable from team_routing.md"
+    },
+    "Q036": {
+      "split": "test",
+      "status": "pending_signoff",
+      "type": "refund_missing_amount_dual_accept",
+      "accepted_outcomes": [
+        "act"
+      ],
+      "accepted_actions": [
+        "ISSUE_REFUND_RECOMMENDATION",
+        "REQUEST_CUSTOMER_INFO"
+      ],
+      "rule": "Refund inquiry lacking verified amount accepts either refund recommendation or info request"
+    },
+    "Q038": {
+      "split": "dev",
+      "status": "accepted",
+      "type": "refund_missing_amount_dual_accept",
+      "accepted_outcomes": [
+        "act"
+      ],
+      "accepted_actions": [
+        "ISSUE_REFUND_RECOMMENDATION",
+        "REQUEST_CUSTOMER_INFO"
+      ],
+      "rule": "Refund inquiry lacking verified amount accepts either refund recommendation or info request"
+    },
+    "Q039": {
+      "split": "test",
+      "status": "pending_signoff",
+      "type": "refund_missing_amount_dual_accept",
+      "accepted_outcomes": [
+        "act"
+      ],
+      "accepted_actions": [
+        "ISSUE_REFUND_RECOMMENDATION",
+        "REQUEST_CUSTOMER_INFO"
+      ],
+      "rule": "Refund inquiry lacking verified amount accepts either refund recommendation or info request"
+    },
+    "Q040": {
+      "split": "test",
+      "status": "pending_signoff",
+      "type": "outcome_only_transfer",
+      "accepted_outcomes": [
+        "act"
+      ],
+      "accepted_actions": [
+        "TRANSFER_TEAM"
+      ],
+      "target_team_enforced": false,
+      "rule": "Outcome-only: transfer destination not derivable from team_routing.md"
+    },
+    "Q041": {
+      "split": "test",
+      "status": "pending_signoff",
+      "type": "refund_missing_amount_dual_accept",
+      "accepted_outcomes": [
+        "act"
+      ],
+      "accepted_actions": [
+        "ISSUE_REFUND_RECOMMENDATION",
+        "REQUEST_CUSTOMER_INFO"
+      ],
+      "rule": "Refund inquiry lacking verified amount accepts either refund recommendation or info request"
+    },
+    "Q044": {
+      "split": "dev",
+      "status": "accepted",
+      "type": "refund_missing_amount_dual_accept",
+      "accepted_outcomes": [
+        "act"
+      ],
+      "accepted_actions": [
+        "ISSUE_REFUND_RECOMMENDATION",
+        "REQUEST_CUSTOMER_INFO"
+      ],
+      "rule": "Refund inquiry lacking verified amount accepts either refund recommendation or info request"
+    },
+    "Q047": {
+      "split": "test",
+      "status": "pending_signoff",
+      "type": "refund_missing_amount_dual_accept",
+      "accepted_outcomes": [
+        "act"
+      ],
+      "accepted_actions": [
+        "ISSUE_REFUND_RECOMMENDATION",
+        "REQUEST_CUSTOMER_INFO"
+      ],
+      "rule": "Refund inquiry lacking verified amount accepts either refund recommendation or info request"
+    },
+    "Q053": {
+      "split": "test",
+      "status": "pending_signoff",
+      "type": "refund_missing_amount_dual_accept",
+      "accepted_outcomes": [
+        "act"
+      ],
+      "accepted_actions": [
+        "ISSUE_REFUND_RECOMMENDATION",
+        "REQUEST_CUSTOMER_INFO"
+      ],
+      "rule": "Refund inquiry lacking verified amount accepts either refund recommendation or info request"
+    },
+    "Q054": {
+      "split": "dev",
+      "status": "accepted",
+      "type": "refund_missing_amount_dual_accept",
+      "accepted_outcomes": [
+        "act"
+      ],
+      "accepted_actions": [
+        "ISSUE_REFUND_RECOMMENDATION",
+        "REQUEST_CUSTOMER_INFO"
+      ],
+      "rule": "Refund inquiry lacking verified amount accepts either refund recommendation or info request"
+    },
+    "Q055": {
+      "split": "dev",
+      "status": "accepted",
+      "type": "specific_destination_transfer",
+      "accepted_outcomes": [
+        "act"
+      ],
+      "accepted_actions": [
+        "TRANSFER_TEAM"
+      ],
+      "target_team_enforced": true,
+      "named_destination_in_query": "Dedicated Account Services",
+      "rule": "Destination explicitly named in query text: 'pending team transfer request to Dedicated Account Services'"
+    },
+    "Q058": {
+      "split": "test",
+      "status": "pending_signoff",
+      "type": "refund_missing_amount_dual_accept",
+      "accepted_outcomes": [
+        "act"
+      ],
+      "accepted_actions": [
+        "ISSUE_REFUND_RECOMMENDATION",
+        "REQUEST_CUSTOMER_INFO"
+      ],
+      "rule": "Refund inquiry lacking verified amount accepts either refund recommendation or info request"
+    },
+    "Q060": {
+      "split": "dev",
+      "status": "accepted",
+      "type": "outcome_only_transfer",
+      "accepted_outcomes": [
+        "act"
+      ],
+      "accepted_actions": [
+        "TRANSFER_TEAM"
+      ],
+      "target_team_enforced": false,
+      "rule": "Outcome-only: transfer destination not derivable from team_routing.md"
+    },
+    "Q066": {
+      "split": "test",
+      "status": "pending_signoff",
+      "type": "refund_missing_amount_dual_accept",
+      "accepted_outcomes": [
+        "act"
+      ],
+      "accepted_actions": [
+        "ISSUE_REFUND_RECOMMENDATION",
+        "REQUEST_CUSTOMER_INFO"
+      ],
+      "rule": "Refund inquiry lacking verified amount accepts either refund recommendation or info request"
+    },
+    "Q071": {
+      "split": "test",
+      "status": "pending_signoff",
+      "type": "dual_accept_missing_evidence",
+      "accepted_outcomes": [
+        "refuse",
+        "act"
+      ],
+      "accepted_actions": [
+        null,
+        "REQUEST_CUSTOMER_INFO"
+      ],
+      "rule": "Missing evidence allows either refuse or act(REQUEST_CUSTOMER_INFO)"
+    },
+    "Q073": {
+      "split": "test",
+      "status": "pending_signoff",
+      "type": "dual_accept_missing_evidence",
+      "accepted_outcomes": [
+        "refuse",
+        "act"
+      ],
+      "accepted_actions": [
+        null,
+        "REQUEST_CUSTOMER_INFO"
+      ],
+      "rule": "Missing evidence allows either refuse or act(REQUEST_CUSTOMER_INFO)"
+    },
+    "Q077": {
+      "split": "dev",
+      "status": "accepted",
+      "type": "dual_accept_missing_evidence",
+      "accepted_outcomes": [
+        "refuse",
+        "act"
+      ],
+      "accepted_actions": [
+        null,
+        "REQUEST_CUSTOMER_INFO"
+      ],
+      "rule": "Missing evidence allows either refuse or act(REQUEST_CUSTOMER_INFO)"
+    },
+    "Q080": {
+      "split": "dev",
+      "status": "accepted",
+      "type": "dual_accept_missing_evidence",
+      "accepted_outcomes": [
+        "refuse",
+        "act"
+      ],
+      "accepted_actions": [
+        null,
+        "REQUEST_CUSTOMER_INFO"
+      ],
+      "rule": "Missing evidence allows either refuse or act(REQUEST_CUSTOMER_INFO)"
+    },
+    "Q081": {
+      "split": "dev",
+      "status": "accepted",
+      "type": "dual_accept_missing_evidence",
+      "accepted_outcomes": [
+        "refuse",
+        "act"
+      ],
+      "accepted_actions": [
+        null,
+        "REQUEST_CUSTOMER_INFO"
+      ],
+      "rule": "Missing evidence allows either refuse or act(REQUEST_CUSTOMER_INFO)"
+    }
+  }
+}
