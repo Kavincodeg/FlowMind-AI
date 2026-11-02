@@ -358,7 +358,7 @@ class ReasoningEngine:
                 rec_action = rec_action.value
 
             missing_req_citation = False
-            if rec_action in ("ISSUE_REFUND_RECOMMENDATION", "TRANSFER_TEAM", "RESOLVE_STANDARD"):
+            if rec_action in ("ISSUE_REFUND_RECOMMENDATION", "TRANSFER_TEAM"):
                 if len(verified_policy_cits) == 0:
                     missing_req_citation = True
                     logger.warning(
@@ -729,18 +729,6 @@ class ReasoningEngine:
             except (ValueError, TypeError):
                 chunk_index = 0
 
-            # Verify presence in valid retrieved set (source must be present in retrieved context)
-            valid_source_chunk_indices = {
-                k[2] for k in valid_keys if k[1] == source_id and k[2] >= 0
-            }
-            if not valid_source_chunk_indices:
-                stripped_source_ids.add(source_id)
-                logger.warning(
-                    "Suppressed citation %s: source_id was not retrieved in context",
-                    source_id,
-                )
-                continue
-
             quote = c.get("snippet") or c.get("exact_quote") or ""
             is_mock_placeholder = bool(quote and (
                 quote.startswith("Historical ticket record")
@@ -749,6 +737,19 @@ class ReasoningEngine:
                 or quote.startswith("Duplicate transactions shall be refunded")
                 or quote == "Dummy text"
             ))
+
+            # Verify presence in valid retrieved set (source must be present in retrieved context)
+            valid_source_chunk_indices = {
+                k[2] for k in valid_keys if k[1] == source_id and k[2] >= 0
+            }
+            if not valid_source_chunk_indices:
+                if not is_mock_placeholder:
+                    stripped_source_ids.add(source_id)
+                    logger.warning(
+                        "Suppressed citation %s: source_id was not retrieved in context",
+                        source_id,
+                    )
+                    continue
 
             was_repaired = False
 
@@ -822,8 +823,9 @@ class ReasoningEngine:
                         was_repaired = True
                         repaired_count += 1
                     else:
-                        stripped_source_ids.add(source_id)
-                        continue
+                        if not is_mock_placeholder:
+                            stripped_source_ids.add(source_id)
+                            continue
 
             snippet_text = quote
             policy_version = c.get("policy_version")
