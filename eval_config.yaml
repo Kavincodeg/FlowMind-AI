@@ -13,6 +13,11 @@ sampling:
   num_ctx: 8192
   num_predict: 2048
   seed: 42
+  seeds:
+  - 42
+  - 43
+  - 44
+  seed_formula: 42 + run_idx
 retrieval:
   strategy: hybrid_dense_bm25_rrf
   k: 8
@@ -22,6 +27,7 @@ retrieval:
 prompts:
   system_b_prompt_hash: 5eea05ab258742c084410c520d9c269624978848e13e8f5e301dde53ad1af33e
   system_a_prompt_hash: 72e63a2f4049c40addb01751cf15c7c5d5910aaa07a53ba1c087ede38999226e
-config_hash: de29e99c6c67c30a6c2318a0fb1075a024008f6dadaf681560801aea078f3528
+engine_commit: 52035d5ef885fe569b2716c577e772fb2ab629ae
 test_queries_sha256: 2ead74032f9d67c92023ff74d68d0d1649417e83c20b205e5a86405227649f70
 test_queries_git_blob: 497a88d254ca853f400d23266c156ca139406a03
+config_hash: 744d4bb7987e186658b0d87778bb6994c9f1d7a7aecbbf19fb8428e2bcb8a975

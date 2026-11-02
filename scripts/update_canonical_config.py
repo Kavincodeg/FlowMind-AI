@@ -41,7 +41,7 @@ config_dict = {
         "system_b_prompt_hash": "5eea05ab258742c084410c520d9c269624978848e13e8f5e301dde53ad1af33e",
         "system_a_prompt_hash": "72e63a2f4049c40addb01751cf15c7c5d5910aaa07a53ba1c087ede38999226e",
     },
-    "engine_commit": "97a9f73dc465cd3fe339b818c40706e732db22c3",
+    "engine_commit": "52035d5ef885fe569b2716c577e772fb2ab629ae",
     "test_queries_sha256": "2ead74032f9d67c92023ff74d68d0d1649417e83c20b205e5a86405227649f70",
     "test_queries_git_blob": "497a88d254ca853f400d23266c156ca139406a03",
 }

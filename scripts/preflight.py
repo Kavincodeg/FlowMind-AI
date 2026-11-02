@@ -75,10 +75,16 @@ def check_config_hash() -> tuple[bool, str]:
     cfg_path = ROOT / "eval_config.yaml"
     if not cfg_path.exists():
         return False, f"Missing config file at {cfg_path}"
-    
-    cfg_bytes = cfg_path.read_bytes()
-    current_hash = hashlib.sha256(cfg_bytes).hexdigest()
-    return True, f"Config hash: {current_hash[:16]}... (valid SHA-256)"
+    import yaml
+    with open(cfg_path, "r", encoding="utf-8") as f:
+        cfg = yaml.safe_load(f)
+    stored_hash = cfg.get("config_hash")
+    cfg_copy = {k: v for k, v in cfg.items() if k != "config_hash"}
+    canonical = json.dumps(cfg_copy, sort_keys=True, separators=(",", ":"))
+    recomputed = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    if stored_hash != recomputed:
+        return False, f"Config hash mismatch! Stored: {stored_hash}, Recomputed: {recomputed}"
+    return True, f"Canonical config hash verified: {recomputed[:16]}... (exact match)"
 
 def check_test_queries_hash() -> tuple[bool, str]:
     import yaml
