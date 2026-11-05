@@ -22,6 +22,8 @@ env/
 .coverage
 .coverage.*
 htmlcov/
+test-results/
+playwright-report/
 
 # IDE
 .vscode/
