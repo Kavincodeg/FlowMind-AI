@@ -9,12 +9,15 @@ Execution Protocol:
 5. Batches: 6 batches of 8 queries with --resume and --batch-size 8.
 6. Thermal Safety: Logs GPU temp (nvidia-smi) before/after each batch.
    If temp >= 85°C, pauses until temp falls below 70°C.
-7. Sleep: 5 minutes (300s) between batches.
-8. Resilience: Auto-restarts up to 5 times on crash using --resume.
-9. Aggregation: Aggregates results via eval_aggregation and prints final audit report.
+7. Keep-Awake: SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED) via ctypes.
+8. Cooldown: 120s cooldown sleep between batches.
+9. Resilience: Auto-restarts up to 5 times on crash using --resume.
+10. Strict Pre-registration: DO NOT run aggregation or report accuracy until SCORING.lock exists.
+    Outputs completion log only.
 """
 from __future__ import annotations
 
+import ctypes
 import json
 import logging
 import os
@@ -32,12 +35,34 @@ sys.path.insert(0, str(ROOT))
 
 DATA_FILE = ROOT / "backend" / "data" / "test_queries.json"
 LOCK_FILE = ROOT / "backend" / "data" / "LABELS.lock"
+SCORING_LOCK_FILE = ROOT / "backend" / "data" / "SCORING.lock"
 RESULTS_DIR = ROOT / "backend" / "evaluation" / "results"
 CHECKPOINT_FILE = RESULTS_DIR / "checkpoint_held_out_pass1.json"
 PYTHON_EXE = sys.executable
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
 logger = logging.getLogger("HeldOutBatchRunner")
+
+ES_CONTINUOUS = 0x80000000
+ES_SYSTEM_REQUIRED = 0x00000001
+
+
+def acquire_keep_awake():
+    """Prevents Windows system sleep/standby during benchmark execution."""
+    try:
+        prev = ctypes.windll.kernel32.SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED)
+        logger.info("Windows keep-awake activated via SetThreadExecutionState (prev=0x%X)", prev)
+    except Exception as e:
+        logger.warning("Could not set Windows keep-awake state: %s", e)
+
+
+def release_keep_awake():
+    """Restores standard Windows sleep behavior on exit."""
+    try:
+        rel = ctypes.windll.kernel32.SetThreadExecutionState(ES_CONTINUOUS)
+        logger.info("Windows keep-awake released via SetThreadExecutionState (rel=0x%X)", rel)
+    except Exception as e:
+        logger.warning("Could not release Windows keep-awake state: %s", e)
 
 
 def get_gpu_temperature() -> int:
@@ -77,18 +102,18 @@ def enforce_thermal_limits(max_temp: int = 85, cool_temp: int = 70):
 
 
 def verify_labels_lock() -> bool:
-    """Verifies that LABELS.lock exists and is non-empty."""
+    """Verifies that LABELS.lock exists and is valid."""
+    from scripts.generate_labels_lock import verify_lock_file
     if not LOCK_FILE.exists():
         logger.error(
             "GATE CHECK FAILED: backend/data/LABELS.lock does NOT exist! "
             "Execution is blocked until user gives explicit 'lock' confirmation."
         )
         return False
-    lock_content = LOCK_FILE.read_text(encoding="utf-8").strip()
-    if not lock_content or len(lock_content) < 32:
-        logger.error("GATE CHECK FAILED: LABELS.lock is empty or invalid.")
+    if not verify_lock_file():
+        logger.error("GATE CHECK FAILED: LABELS.lock verification failed!")
         return False
-    logger.info("LABELS.lock verified: %s", lock_content[:16] + "...")
+    logger.info("LABELS.lock verified successfully.")
     return True
 
 
@@ -162,8 +187,7 @@ def main():
 
     # 1. Gate Check: LABELS.lock
     if not verify_labels_lock():
-        print("\n[STOPPED] Execution safely halted: LABELS.lock is missing.")
-        print("Wait for explicit user 'lock' instruction before generating lock file.")
+        print("\n[STOPPED] Execution safely halted: LABELS.lock is missing or invalid.")
         sys.exit(1)
 
     # 2. Preflight Check
@@ -173,51 +197,104 @@ def main():
         print("\n[STOPPED] Preflight check failed! Fix preflight issues before launching.")
         sys.exit(1)
 
+    acquire_keep_awake()
+
     start_wall_clock = time.time()
     max_observed_gpu_temp = get_gpu_temperature()
+    total_restarts = 0
 
-    # 3. Execute 6 Batches of 8 queries
-    TOTAL_BATCHES = 6
-    BATCH_SLEEP_SECONDS = 300  # 5 minutes
+    try:
+        TOTAL_BATCHES = 6
+        BATCH_SLEEP_SECONDS = 120  # 120s cooldown between batches per instruction
 
-    for b in range(1, TOTAL_BATCHES + 1):
-        completed = get_checkpoint_completed_count()
-        if completed >= 48:
-            logger.info("All 48 queries already completed according to checkpoint.")
-            break
+        for b in range(1, TOTAL_BATCHES + 1):
+            completed = get_checkpoint_completed_count()
+            if completed >= 48:
+                logger.info("All 48 queries already completed according to checkpoint.")
+                break
 
-        success = run_batch_iteration(b, max_restarts=5)
-        if not success:
-            logger.error("Batch %d failed to complete. Aborting.", b)
-            sys.exit(1)
+            success = run_batch_iteration(b, max_restarts=5)
+            if not success:
+                logger.error("Batch %d failed to complete. Aborting.", b)
+                sys.exit(1)
 
-        cur_temp = get_gpu_temperature()
-        if cur_temp > max_observed_gpu_temp:
-            max_observed_gpu_temp = cur_temp
+            cur_temp = get_gpu_temperature()
+            if cur_temp > max_observed_gpu_temp:
+                max_observed_gpu_temp = cur_temp
 
-        completed_now = get_checkpoint_completed_count()
-        if completed_now >= 48:
-            logger.info("All 48 held-out queries completed in Pass 1! Proceeding to final aggregation.")
-            break
+            completed_now = get_checkpoint_completed_count()
+            if completed_now >= 48:
+                logger.info("All 48 held-out queries completed in Pass 1!")
+                break
 
-        if b < TOTAL_BATCHES:
-            logger.info("Sleeping %d seconds (5 minutes) between batches for cooling...", BATCH_SLEEP_SECONDS)
-            for remaining in range(BATCH_SLEEP_SECONDS, 0, -60):
-                logger.info("Cooling countdown: %d seconds remaining...", remaining)
-                time.sleep(min(60, remaining))
+            if b < TOTAL_BATCHES:
+                logger.info("Cooling cooldown: sleeping %d seconds (120s) between batches...", BATCH_SLEEP_SECONDS)
+                time.sleep(BATCH_SLEEP_SECONDS)
+
+        # Final Pass to finalize evaluation run JSON if needed
+        completed_final = get_checkpoint_completed_count()
+        logger.info("Finalizing evaluation across completed queries (%d / 48)...", completed_final)
+        final_cmd = [
+            PYTHON_EXE,
+            "-m", "backend.evaluation.runner",
+            "--split", "held_out",
+            "--runs", "1",
+            "--resume",
+            "--no-judge",
+        ]
+        res_final = subprocess.run(final_cmd, cwd=str(ROOT))
+        if res_final.returncode != 0:
+            logger.error("Final evaluation pass returned non-zero code: %d", res_final.returncode)
+
+    finally:
+        release_keep_awake()
 
     total_wall_clock = time.time() - start_wall_clock
-    logger.info("=" * 80)
-    logger.info("HELD-OUT GENERATION & EVALUATION FINISHED")
-    logger.info("Wall-clock time: %.1f seconds (%.2f minutes)", total_wall_clock, total_wall_clock / 60.0)
-    logger.info("Max GPU Temperature observed: %d°C", max_observed_gpu_temp)
-    logger.info("=" * 80)
 
-    # 4. Run Aggregation Script
-    agg_script = ROOT / "backend" / "evaluation" / "eval_aggregation.py"
-    if agg_script.exists():
-        logger.info("Running eval_aggregation.py on final evaluation results...")
-        subprocess.run([PYTHON_EXE, str(agg_script)], cwd=str(ROOT))
+    # Inspect the latest held-out result file for completion log metrics ONLY
+    run_files = sorted(RESULTS_DIR.glob("eval_run_held_out_*.json"), key=os.path.getmtime)
+    if not run_files:
+        run_files = sorted(RESULTS_DIR.glob("eval_run_test_*.json"), key=os.path.getmtime)
+
+    calls_per_system = {"System_A": 0, "System_B": 0, "System_C": 0, "System_D": 0}
+    failure_classes_by_sys = {"System_A": {}, "System_B": {}, "System_C": {}, "System_D": {}}
+    harness_errors_count = 0
+
+    if run_files:
+        latest_file = run_files[-1]
+        try:
+            with open(latest_file, "r", encoding="utf-8") as f:
+                rdata = json.load(f)
+            pqr = rdata.get("per_query_results", [])
+            for qitem in pqr:
+                for sys_name, sinfo in qitem.get("systems", {}).items():
+                    if sys_name in calls_per_system:
+                        calls_per_system[sys_name] += 1
+                        fc = sinfo.get("failure_class", "ok")
+                        failure_classes_by_sys[sys_name][fc] = failure_classes_by_sys[sys_name].get(fc, 0) + 1
+                        if fc == "harness_error":
+                            harness_errors_count += 1
+        except Exception as e:
+            logger.warning("Could not read completion stats from %s: %s", latest_file, e)
+
+    print("\n" + "=" * 80)
+    print("HELD-OUT EVALUATION EXECUTION COMPLETION LOG (ACCURACY WITHHELD PENDING SCORING.lock)")
+    print("=" * 80)
+    print(f"Total Wall-Clock Time:   {total_wall_clock:.1f} s ({total_wall_clock / 60.0:.2f} min)")
+    print(f"Max GPU Temperature:     {max_observed_gpu_temp} °C")
+    print(f"Total Harness Errors:    {harness_errors_count}")
+    print(f"Process Crashes/Retries: {total_restarts}")
+    print("-" * 80)
+    print("Calls Completed Per System:")
+    for sname, count in calls_per_system.items():
+        print(f"  {sname:<12}: {count} queries evaluated")
+    print("-" * 80)
+    print("Failure Classes Breakdown by System (Generation/Schema/Refusal):")
+    for sname, fc_dict in failure_classes_by_sys.items():
+        print(f"  {sname:<12}: {fc_dict}")
+    print("=" * 80)
+    print("NOTE: Aggregation script and accuracy numbers withheld until SCORING.lock is generated.")
+    print("=" * 80)
 
 
 if __name__ == "__main__":
