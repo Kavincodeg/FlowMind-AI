@@ -243,7 +243,8 @@ def main():
             "--resume",
             "--no-judge",
         ]
-        res_final = subprocess.run(final_cmd, cwd=str(ROOT))
+        sub_env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
+        res_final = subprocess.run(final_cmd, cwd=str(ROOT), env=sub_env)
         if res_final.returncode != 0:
             logger.error("Final evaluation pass returned non-zero code: %d", res_final.returncode)
 
