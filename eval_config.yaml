@@ -12,6 +12,7 @@ sampling:
   temperature: 0.3
   num_ctx: 8192
   num_predict: 2048
+  runs: 1
   seed: 42
   seeds:
   - 42
@@ -27,7 +28,7 @@ retrieval:
 prompts:
   system_b_prompt_hash: 5eea05ab258742c084410c520d9c269624978848e13e8f5e301dde53ad1af33e
   system_a_prompt_hash: 72e63a2f4049c40addb01751cf15c7c5d5910aaa07a53ba1c087ede38999226e
-engine_commit: 40b4098061e15ed1cd158a32d8f20f407d19184b
+engine_commit: 22ce7d41ddd02f99b54a8d464d696637049011b2
 test_queries_sha256: 2ead74032f9d67c92023ff74d68d0d1649417e83c20b205e5a86405227649f70
 test_queries_git_blob: 497a88d254ca853f400d23266c156ca139406a03
-config_hash: 5e15006043ab7d14750d2004277e3d92cd684a1c83c53fc8253992a6e1358687
+config_hash: be887e05dbe811bafbc22ea77145e12a1c9bea864487e66677cc66bde3e47273
