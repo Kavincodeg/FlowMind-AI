@@ -30,10 +30,11 @@ python -m pytest backend/tests/
 
 ### 3. Launch Enterprise Console & API
 ```bash
-# Terminal 1: Launch FastAPI Backend (Serves API on :8000 & vendored dashboard on /)
+# Primary / Canonical Console: Launch FastAPI Backend
+# Serves the canonical enterprise governance console (with locally vendored Tailwind) at http://127.0.0.1:8000/
 uvicorn backend.api.main:app --host 127.0.0.1 --port 8000 --reload
 
-# Terminal 2 (Optional): Launch React + Vite Developer Console
+# Experimental / Secondary UI: React + Vite Console (Developer Preview)
 cd frontend && npm install && npm run dev
 # Console available at: http://localhost:5173
 ```

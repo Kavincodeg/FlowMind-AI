@@ -257,7 +257,13 @@ class ComparativeEvaluator:
                 )
             from scripts.generate_labels_lock import compute_labels_checksum
             current_chk = compute_labels_checksum()
-            locked_chk = lock_file.read_text(encoding="utf-8").strip()
+            lock_text = lock_file.read_text(encoding="utf-8").strip()
+            if "canonical_labels_checksum" in lock_text:
+                import yaml
+                lock_yaml = yaml.safe_load(lock_text)
+                locked_chk = str(lock_yaml.get("canonical_labels_checksum", "")).strip()
+            else:
+                locked_chk = lock_text
             if current_chk != locked_chk:
                 raise RuntimeError(
                     f"HELD-OUT RUN BLOCKED: Checksum mismatch against LABELS.lock! "
