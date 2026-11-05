@@ -184,6 +184,7 @@ class ComparativeEvaluator:
         unseen_only: bool = False,
         retriever_fn: Optional[Callable[[RetrievalQuery], RetrievalResult]] = None,
         allow_dirty: bool = False,
+        batch_size: Optional[int] = None,
     ):
         self.temperature = temperature
         self.runs = runs
@@ -191,6 +192,7 @@ class ComparativeEvaluator:
         self.is_pilot = is_pilot
         self.unseen_only = unseen_only
         self.allow_dirty = allow_dirty
+        self.batch_size = batch_size
         self.connector = connector or MockEnterpriseConnector(simulate_latency_ms=0.0)
 
         # Guard 0A: Evaluation must run with DEMO_MODE OFF
@@ -854,6 +856,7 @@ class ComparativeEvaluator:
         print(f"\n=======================================================")
         print(f"Pass 1: Generation across {len(self.queries)} queries x {self.runs} runs (Shared Gen for B, C, D)")
         print(f"=======================================================")
+        new_queries_in_batch = 0
         for q_idx, query in enumerate(self.queries):
             qid = query.get("id", f"Q{q_idx+1:03d}")
 
@@ -921,6 +924,18 @@ class ComparativeEvaluator:
                             }, f, indent=2)
                     except Exception as e:
                         logger.warning("Checkpoint write failed: %s", e)
+
+                new_queries_in_batch += 1
+                if self.batch_size and new_queries_in_batch >= self.batch_size and (q_idx + 1) < len(self.queries):
+                    print(f"\n[BATCH COMPLETED] Reached batch limit of {self.batch_size} queries ({len(completed_queries_set)}/{len(self.queries)} total completed).")
+                    print(f"Checkpoint saved to {chk_file}. Exiting batch cleanly for cooling/pause.")
+                    if hasattr(self.llm_provider, "unload"):
+                        self.llm_provider.unload()
+                    return {
+                        "batch_complete": True,
+                        "completed_queries": len(completed_queries_set),
+                        "total_queries": len(self.queries),
+                    }
 
         # Unload generator model from GPU VRAM
         if hasattr(self.llm_provider, "unload"):
@@ -1198,6 +1213,7 @@ def main():
     parser.add_argument("--unseen-only", action="store_true", help="Evaluate only the 48 unseen dev queries (excluding 24 tuning queries)")
     parser.add_argument("--dry-run", action="store_true", help="Print config and token cost estimate without executing calls")
     parser.add_argument("--resume", action="store_true", help="Resume evaluation from last checkpoint")
+    parser.add_argument("--batch-size", type=int, default=None, help="Maximum new queries to generate in this batch before exiting")
     parser.add_argument("--no-judge", action="store_true", help="Skip LLM judge pass (deterministic citation checks only)")
     args = parser.parse_args()
 
@@ -1207,6 +1223,7 @@ def main():
         split=args.split,
         is_pilot=args.pilot,
         unseen_only=args.unseen_only,
+        batch_size=args.batch_size,
     )
     meta = evaluator.get_run_metadata()
     print("Configuration Metadata:")
