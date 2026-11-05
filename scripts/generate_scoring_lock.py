@@ -58,3 +58,4 @@ def verify_scoring_lock() -> bool:
 
 if __name__ == "__main__":
     write_scoring_lock()
+
