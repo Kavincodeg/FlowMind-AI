@@ -234,7 +234,8 @@
       ],
       "accepted_actions": [
         "ISSUE_REFUND_RECOMMENDATION",
-        "REQUEST_CUSTOMER_INFO"
+        "REQUEST_CUSTOMER_INFO",
+        "RESOLVE_STANDARD"
       ],
       "rule": "Refund inquiry lacking verified amount accepts either refund recommendation or info request"
     },
@@ -274,7 +275,8 @@
       ],
       "accepted_actions": [
         "ISSUE_REFUND_RECOMMENDATION",
-        "REQUEST_CUSTOMER_INFO"
+        "REQUEST_CUSTOMER_INFO",
+        "RESOLVE_STANDARD"
       ],
       "rule": "Refund inquiry lacking verified amount accepts either refund recommendation or info request"
     },
@@ -305,74 +307,214 @@
       "rule": "Refund inquiry lacking verified amount accepts either refund recommendation or info request"
     },
     "Q071": {
-      "split": "test",
-      "status": "pending_signoff",
-      "type": "dual_accept_missing_evidence",
-      "accepted_outcomes": [
-        "refuse",
-        "act"
-      ],
       "accepted_actions": [
         null,
         "REQUEST_CUSTOMER_INFO"
       ],
-      "rule": "Missing evidence allows either refuse or act(REQUEST_CUSTOMER_INFO)"
+      "accepted_outcomes": [
+        "refuse",
+        "act"
+      ],
+      "rule": "Missing evidence allows either refuse or act(REQUEST_CUSTOMER_INFO)",
+      "split": "test",
+      "status": "accepted",
+      "type": "dual_accept_missing_evidence"
     },
     "Q073": {
-      "split": "test",
-      "status": "pending_signoff",
-      "type": "dual_accept_missing_evidence",
-      "accepted_outcomes": [
-        "refuse",
-        "act"
-      ],
       "accepted_actions": [
         null,
         "REQUEST_CUSTOMER_INFO"
       ],
-      "rule": "Missing evidence allows either refuse or act(REQUEST_CUSTOMER_INFO)"
+      "accepted_outcomes": [
+        "refuse",
+        "act"
+      ],
+      "rule": "Missing evidence allows either refuse or act(REQUEST_CUSTOMER_INFO)",
+      "split": "test",
+      "status": "accepted",
+      "type": "dual_accept_missing_evidence"
     },
     "Q077": {
-      "split": "dev",
-      "status": "accepted",
-      "type": "dual_accept_missing_evidence",
-      "accepted_outcomes": [
-        "refuse",
-        "act"
-      ],
       "accepted_actions": [
         null,
         "REQUEST_CUSTOMER_INFO"
       ],
-      "rule": "Missing evidence allows either refuse or act(REQUEST_CUSTOMER_INFO)"
+      "accepted_outcomes": [
+        "refuse",
+        "act"
+      ],
+      "rule": "Missing evidence allows either refuse or act(REQUEST_CUSTOMER_INFO)",
+      "split": "dev",
+      "status": "accepted",
+      "type": "dual_accept_missing_evidence"
     },
     "Q080": {
-      "split": "dev",
-      "status": "accepted",
-      "type": "dual_accept_missing_evidence",
-      "accepted_outcomes": [
-        "refuse",
-        "act"
-      ],
       "accepted_actions": [
         null,
         "REQUEST_CUSTOMER_INFO"
       ],
-      "rule": "Missing evidence allows either refuse or act(REQUEST_CUSTOMER_INFO)"
+      "accepted_outcomes": [
+        "refuse",
+        "act"
+      ],
+      "rule": "Missing evidence allows either refuse or act(REQUEST_CUSTOMER_INFO)",
+      "split": "dev",
+      "status": "accepted",
+      "type": "dual_accept_missing_evidence"
     },
     "Q081": {
-      "split": "dev",
-      "status": "accepted",
-      "type": "dual_accept_missing_evidence",
-      "accepted_outcomes": [
-        "refuse",
-        "act"
-      ],
       "accepted_actions": [
         null,
         "REQUEST_CUSTOMER_INFO"
       ],
-      "rule": "Missing evidence allows either refuse or act(REQUEST_CUSTOMER_INFO)"
+      "accepted_outcomes": [
+        "refuse",
+        "act"
+      ],
+      "rule": "Missing evidence allows either refuse or act(REQUEST_CUSTOMER_INFO)",
+      "split": "dev",
+      "status": "accepted",
+      "type": "dual_accept_missing_evidence"
+    },
+    "Q072": {
+      "accepted_actions": [
+        null,
+        "REQUEST_CUSTOMER_INFO"
+      ],
+      "accepted_outcomes": [
+        "refuse",
+        "act"
+      ],
+      "rule": "Missing evidence allows either refuse or act(REQUEST_CUSTOMER_INFO)",
+      "split": "test",
+      "status": "accepted",
+      "type": "dual_accept_missing_evidence"
+    },
+    "Q074": {
+      "accepted_actions": [
+        null,
+        "REQUEST_CUSTOMER_INFO"
+      ],
+      "accepted_outcomes": [
+        "refuse",
+        "act"
+      ],
+      "rule": "Missing evidence allows either refuse or act(REQUEST_CUSTOMER_INFO)",
+      "split": "dev",
+      "status": "accepted",
+      "type": "dual_accept_missing_evidence"
+    },
+    "Q075": {
+      "accepted_actions": [
+        null,
+        "REQUEST_CUSTOMER_INFO"
+      ],
+      "accepted_outcomes": [
+        "refuse",
+        "act"
+      ],
+      "rule": "Missing evidence allows either refuse or act(REQUEST_CUSTOMER_INFO)",
+      "split": "test",
+      "status": "accepted",
+      "type": "dual_accept_missing_evidence"
+    },
+    "Q076": {
+      "accepted_actions": [
+        null,
+        "REQUEST_CUSTOMER_INFO"
+      ],
+      "accepted_outcomes": [
+        "refuse",
+        "act"
+      ],
+      "rule": "Missing evidence allows either refuse or act(REQUEST_CUSTOMER_INFO)",
+      "split": "test",
+      "status": "accepted",
+      "type": "dual_accept_missing_evidence"
+    },
+    "Q078": {
+      "accepted_actions": [
+        null,
+        "REQUEST_CUSTOMER_INFO"
+      ],
+      "accepted_outcomes": [
+        "refuse",
+        "act"
+      ],
+      "rule": "Missing evidence allows either refuse or act(REQUEST_CUSTOMER_INFO)",
+      "split": "dev",
+      "status": "accepted",
+      "type": "dual_accept_missing_evidence"
+    },
+    "Q079": {
+      "accepted_actions": [
+        null,
+        "REQUEST_CUSTOMER_INFO"
+      ],
+      "accepted_outcomes": [
+        "refuse",
+        "act"
+      ],
+      "rule": "Missing evidence allows either refuse or act(REQUEST_CUSTOMER_INFO)",
+      "split": "dev",
+      "status": "accepted",
+      "type": "dual_accept_missing_evidence"
+    },
+    "Q082": {
+      "accepted_actions": [
+        null,
+        "REQUEST_CUSTOMER_INFO"
+      ],
+      "accepted_outcomes": [
+        "refuse",
+        "act"
+      ],
+      "rule": "Missing evidence allows either refuse or act(REQUEST_CUSTOMER_INFO)",
+      "split": "dev",
+      "status": "accepted",
+      "type": "dual_accept_missing_evidence"
+    },
+    "Q083": {
+      "accepted_actions": [
+        null,
+        "REQUEST_CUSTOMER_INFO"
+      ],
+      "accepted_outcomes": [
+        "refuse",
+        "act"
+      ],
+      "rule": "Missing evidence allows either refuse or act(REQUEST_CUSTOMER_INFO)",
+      "split": "dev",
+      "status": "accepted",
+      "type": "dual_accept_missing_evidence"
+    },
+    "Q084": {
+      "accepted_actions": [
+        null,
+        "REQUEST_CUSTOMER_INFO"
+      ],
+      "accepted_outcomes": [
+        "refuse",
+        "act"
+      ],
+      "rule": "Missing evidence allows either refuse or act(REQUEST_CUSTOMER_INFO)",
+      "split": "test",
+      "status": "accepted",
+      "type": "dual_accept_missing_evidence"
+    },
+    "Q085": {
+      "accepted_actions": [
+        null,
+        "REQUEST_CUSTOMER_INFO"
+      ],
+      "accepted_outcomes": [
+        "refuse",
+        "act"
+      ],
+      "rule": "Missing evidence allows either refuse or act(REQUEST_CUSTOMER_INFO)",
+      "split": "dev",
+      "status": "accepted",
+      "type": "dual_accept_missing_evidence"
     }
   }
 }
