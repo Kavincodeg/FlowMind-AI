@@ -156,7 +156,8 @@ def run_batch_iteration(batch_idx: int, max_restarts: int = 5) -> bool:
         ]
 
         logger.info("Invoking runner: %s (attempt %d)", " ".join(cmd), restarts + 1)
-        res = subprocess.run(cmd, cwd=str(ROOT))
+        sub_env = {**os.environ, "PYTHONIOENCODING": "utf-8"}
+        res = subprocess.run(cmd, cwd=str(ROOT), env=sub_env)
 
         if res.returncode == 0:
             completed_after = get_checkpoint_completed_count()

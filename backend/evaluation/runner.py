@@ -934,7 +934,7 @@ class ComparativeEvaluator:
                 new_queries_in_batch += 1
                 if self.batch_size and new_queries_in_batch >= self.batch_size and (q_idx + 1) < len(self.queries):
                     print(f"\n[BATCH COMPLETED] Reached batch limit of {self.batch_size} queries ({len(completed_queries_set)}/{len(self.queries)} total completed).")
-                    print(f"Checkpoint saved to {chk_file}. Exiting batch cleanly for cooling/pause.")
+                    print(f"Checkpoint saved to {chk_file.name}. Exiting batch cleanly for cooling/pause.")
                     if hasattr(self.llm_provider, "unload"):
                         self.llm_provider.unload()
                     return {
