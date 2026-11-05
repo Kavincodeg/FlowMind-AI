@@ -7,6 +7,78 @@ FlowMind AI investigates customer complaints, retrieves grounded evidence from p
 
 ---
 
+## Quick Start
+
+### 1. Prerequisites
+- **Python**: 3.10+
+- **Node.js**: 18+ (with npm)
+- **Ollama**: Running locally on `http://127.0.0.1:11434` with model `llama3.1:8b` pulled (`ollama pull llama3.1:8b`)
+
+### 2. Fast Setup (3 Steps)
+```bash
+# 1. Clone repository & install Python dependencies
+git clone https://github.com/your-org/flowmind-ai.git
+cd flowmind-ai
+pip install -r requirements.txt
+
+# 2. Run system preflight verification
+python scripts/preflight.py
+
+# 3. Run full test suite (399 passing tests)
+python -m pytest backend/tests/
+```
+
+### 3. Launch Enterprise Console & API
+```bash
+# Terminal 1: Launch FastAPI Backend (Serves API on :8000 & vendored dashboard on /)
+uvicorn backend.api.main:app --host 127.0.0.1 --port 8000 --reload
+
+# Terminal 2 (Optional): Launch React + Vite Developer Console
+cd frontend && npm install && npm run dev
+# Console available at: http://localhost:5173
+```
+
+---
+
+## System Architecture
+
+```mermaid
+flowchart TD
+    UserReq["Customer Complaint Request\n(Ticket / Text / API)"] --> HybridRet["Hybrid Retrieval Backbone\n(MiniLM Dense Embeddings + BM25 Lexical + RRF)"]
+    
+    subgraph Knowledge["Enterprise Knowledge Base"]
+        Policies["7 Enterprise Policies\n(37 Chunks)"]
+        Tickets["150 Historical Tickets\n(150 Chunks)"]
+    end
+    Policies --> HybridRet
+    Tickets --> HybridRet
+    
+    HybridRet --> Context["Ranked Evidence & Excerpts\n(Top-K Chunks with Structured IDs)"]
+    
+    Context --> SysB["System B: Governed Reasoning Engine\n(Llama 3.1 8B + JSON Schema Enforcement)"]
+    Context -.-> SysA["System A: Unconstrained Baseline\n(Direct Llama 3.1 8B Generation)"]
+    
+    SysB --> Guards{"Deterministic Guardrails"}
+    Guards -->|"Injection Detected"| BlockInj["Immediate Refusal / Flag"]
+    Guards -->|"Citation Verification"| CitScan["Asymmetric Citation Scanner\n(Policy >= 8w, Ticket >= 3w)"]
+    Guards -->|"Confidence < 0.70"| Abstain["Formal Abstention\n(INSUFFICIENT_EVIDENCE)"]
+    
+    CitScan --> Orch["State Machine Orchestrator\n(RECEIVED -> RETRIEVING -> REASONING)"]
+    
+    Orch --> Decision{"Action Risk Evaluation"}
+    Decision -->|"Low Risk & Authority Check"| AutoExec["Autonomous Execution\n(e.g., Routine Refund < $30)"]
+    Decision -->|"High Risk / Sensitive"| ApprovalGate["Human Approval Gate\n(Strict 8-Role RBAC Matrix)"]
+    
+    ApprovalGate -->|"Manager Approved"| Connector["Enterprise Connector Dispatch\n(HMAC-SHA256 Token Enforced)"]
+    AutoExec --> Connector
+    
+    Connector --> Audit["Tamper-Evident Audit Chain\n(Deterministic Canonical SHA-256 Block Chain)"]
+    BlockInj --> Audit
+    Abstain --> Audit
+```
+
+---
+
 ## System Architecture & Implemented Phases
 
 ```
@@ -259,10 +331,10 @@ All tests are verified and passing:
 
 | Test Layer | Test Command | Passed | Failed | Description |
 |---|---|:---:|:---:|---|
-| **Backend Unit Tests** | `pytest backend/tests/ -v` | **329** | 0 | Pure-logic tests covering reasoning, guardrails, 8-role RBAC matrix, auto-execution 5-condition gates, refund traceability, orchestrator, baseline, evaluation invariants, 15 SHA-256 audit chain determinism/tamper tests, and 33 Phase 3 adversarial hardening tests |
+| **Backend Unit Tests** | `pytest backend/tests/ -v` | **399** | 0 | Pure-logic tests covering reasoning, guardrails, 8-role RBAC matrix, auto-execution 5-condition gates, refund traceability, orchestrator, baseline, evaluation invariants, chunk utils, payload detectors, 15 SHA-256 audit chain tests, and 33 Phase 3 adversarial hardening tests (28 test files) |
 | **Backend Integration Tests** | `pytest -m integration -v` | **9** | 0 | Real pgvector vector search, HNSW retrieval, score thresholding, precision/recall, and latency against live PostgreSQL |
 | **Frontend Playwright E2E** | `npx playwright test` | **14** | 0 | Full browser tests: scenarios, persona switching, human approval, rejection rationale, injection defense, and cryptographic hash chain inspection |
-| **Total Verified Tests** | | **352** | **0** | **Complete green suite across all system layers** |
+| **Total Verified Tests** | | **422** | **0** | **Complete green suite across all system layers (399 unit + 9 integration + 14 E2E)** |
 
 ---
 
