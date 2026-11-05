@@ -38,6 +38,7 @@ from backend.reasoning.engine import ReasoningEngine
 from backend.reasoning.llm_provider import LLMProvider, MockLLMProvider
 from backend.reasoning.models import ComplaintInvestigationRequest
 from backend.retrieval.mock_retriever import mock_retrieve
+from backend.retrieval.chunk_utils import get_source_id, get_chunk_content
 from backend.retrieval.models import RetrievalQuery, RetrievalResult
 from backend.security.authority import can_approve
 from backend.security.models import PRECONFIGURED_PERSONAS, UserContext, UserRole
@@ -345,14 +346,14 @@ class EvaluationHarness:
 
             # Determine relevance of each retrieved chunk
             relevance_flags: List[bool] = []
-            returned_ids: List[str] = [c.source_id for c in res.chunks[:5]]
+            returned_ids: List[str] = [get_source_id(c) for c in res.chunks[:5]]
             for chunk in res.chunks:
                 is_rel = False
-                if relevant_ids and chunk.source_id in relevant_ids:
+                if relevant_ids and get_source_id(chunk) in relevant_ids:
                     is_rel = True
                 elif relevant_cats and chunk.metadata.get("issue_category") in relevant_cats:
                     is_rel = True
-                elif any(kw.lower() in chunk.content.lower() for kw in q_item.get("relevant_keywords", [])):
+                elif any(kw.lower() in get_chunk_content(chunk).lower() for kw in q_item.get("relevant_keywords", [])):
                     is_rel = True
                 relevance_flags.append(is_rel)
 

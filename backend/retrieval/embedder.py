@@ -1,4 +1,4 @@
-﻿"""
+"""
 FlowMind AI - Embedder (Phase 1)
 
 Wraps sentence-transformers all-MiniLM-L6-v2 (384 dims, local, no API key).
@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import logging
 import os
+os.environ.setdefault("HF_HUB_OFFLINE", "1")
+os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
 from typing import List, Union
 
 import numpy as np

@@ -18,6 +18,7 @@ from backend.reasoning.models import ComplaintInvestigationRequest
 from backend.security.auth import get_current_user
 from backend.security.models import PRECONFIGURED_PERSONAS, UserContext, UserRole
 from backend.security.rbac import RBACPermissionDeniedError
+from backend.retrieval.chunk_utils import get_source_id, get_chunk_index, get_chunk_content, get_source_type
 
 
 def check_not_system_admin(user: UserContext) -> None:
@@ -645,14 +646,14 @@ def search_knowledge(
         "total_retrieved": len(result.chunks),
         "chunks": [
             {
-                "chunk_id": str(c.chunk_id),
-                "source_type": c.source_type,
-                "source_id": c.source_id,
-                "chunk_index": c.chunk_index,
-                "content": c.content,
-                "similarity_score": round(c.score, 4),
-                "metadata": c.metadata,
-                "citation": c.citation,
+                "chunk_id": str(getattr(c, "chunk_id", "")),
+                "source_type": get_source_type(c),
+                "source_id": get_source_id(c),
+                "chunk_index": get_chunk_index(c),
+                "content": get_chunk_content(c),
+                "similarity_score": round(getattr(c, "score", 0.0), 4),
+                "metadata": getattr(c, "metadata", {}),
+                "citation": getattr(c, "citation", ""),
             }
             for c in result.chunks
         ],

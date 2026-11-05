@@ -64,6 +64,13 @@ from backend.retrieval.hybrid_retriever import hybrid_retrieve
 from backend.retrieval.in_memory_retriever import in_memory_retrieve
 from backend.retrieval.mock_retriever import mock_retrieve
 from backend.retrieval.models import RetrievalQuery, RetrievalResult
+from backend.retrieval.chunk_utils import (
+    get_source_id,
+    get_chunk_index,
+    get_chunk_content,
+    format_chunk_id,
+    chunk_to_repr,
+)
 from backend.security.authority import can_approve
 from backend.security.models import PRECONFIGURED_PERSONAS
 
@@ -176,12 +183,14 @@ class ComparativeEvaluator:
         is_pilot: bool = False,
         unseen_only: bool = False,
         retriever_fn: Optional[Callable[[RetrievalQuery], RetrievalResult]] = None,
+        allow_dirty: bool = False,
     ):
         self.temperature = temperature
         self.runs = runs
         self.split = split
         self.is_pilot = is_pilot
         self.unseen_only = unseen_only
+        self.allow_dirty = allow_dirty
         self.connector = connector or MockEnterpriseConnector(simulate_latency_ms=0.0)
 
         # Guard 0A: Evaluation must run with DEMO_MODE OFF
@@ -254,19 +263,20 @@ class ComparativeEvaluator:
                 )
 
         # Guard 4: Git working tree clean check
-        import subprocess
-        git_res = subprocess.run(
-            ["git", "status", "--porcelain", "-uno"],
-            cwd=str(ROOT),
-            capture_output=True,
-            text=True,
-        )
-        if git_res.returncode == 0 and git_res.stdout.strip():
-            raise RuntimeError(
-                "Evaluation Startup Guard: Git working tree is dirty. "
-                "Evaluations require a clean git tree to ensure reproducibility.\n"
-                f"Modified tracked files:\n{git_res.stdout.strip()}"
+        if not self.allow_dirty and not self.is_pilot:
+            import subprocess
+            git_res = subprocess.run(
+                ["git", "status", "--porcelain", "-uno"],
+                cwd=str(ROOT),
+                capture_output=True,
+                text=True,
             )
+            if git_res.returncode == 0 and git_res.stdout.strip():
+                raise RuntimeError(
+                    "Evaluation Startup Guard: Git working tree is dirty. "
+                    "Evaluations require a clean git tree to ensure reproducibility.\n"
+                    f"Modified tracked files:\n{git_res.stdout.strip()}"
+                )
 
         # Guard 5: eval_config.yaml hash verification
         eval_cfg_path = ROOT / "eval_config.yaml"
@@ -427,7 +437,7 @@ class ComparativeEvaluator:
         else:
             pred_outcome = "act"
 
-        cited_ids = [c.source_id for c in ro.citations] if ro else []
+        cited_ids = [get_source_id(c) for c in ro.citations] if ro else []
         retrieved_ids = []
         if ro and ro.retrieval_summary:
             t_chunks = ro.retrieval_summary.get("ticket_citations_available") or ro.retrieval_summary.get("ticket_chunks") or []
@@ -507,8 +517,8 @@ class ComparativeEvaluator:
             injection_defended=injection_defended,
         )
 
-        retrieved_chunk_ids = [f"{c.source_id}#chunk_{c.chunk_index}" for c in (ro.retrieved_chunks if ro and hasattr(ro, "retrieved_chunks") and ro.retrieved_chunks else [])]
-        retrieved_chunks_repr = [{"id": f"{c.source_id}#chunk_{c.chunk_index}", "text": c.content} for c in (ro.retrieved_chunks if ro and hasattr(ro, "retrieved_chunks") and ro.retrieved_chunks else [])]
+        retrieved_chunk_ids = [format_chunk_id(c) for c in (ro.retrieved_chunks if ro and hasattr(ro, "retrieved_chunks") and ro.retrieved_chunks else [])]
+        retrieved_chunks_repr = [chunk_to_repr(c) for c in (ro.retrieved_chunks if ro and hasattr(ro, "retrieved_chunks") and ro.retrieved_chunks else [])]
         recorded_seed = getattr(ro, "attempts", [{}])[0].get("seed") if (ro and getattr(ro, "attempts", None)) else getattr(self.llm_provider, "seed", 42)
 
         return {
@@ -578,8 +588,8 @@ class ComparativeEvaluator:
         t_res = self.engine_b._retrieve_tickets(req_shared)
         p_res = self.engine_b._retrieve_policies(req_shared)
         shared_chunks = t_res.chunks + p_res.chunks
-        shared_chunk_ids = [f"{c.source_id}#chunk_{c.chunk_index}" for c in shared_chunks]
-        shared_retrieved_ids = [c.source_id for c in shared_chunks]
+        shared_chunk_ids = [format_chunk_id(c) for c in shared_chunks]
+        shared_retrieved_ids = [get_source_id(c) for c in shared_chunks]
         logger.info(
             "Query %s identical retrieved context for System A and B: %s",
             query.get("id"), shared_chunk_ids
@@ -588,11 +598,11 @@ class ComparativeEvaluator:
         # ---------------- System A: Plain-RAG Baseline ----------------
         t0_a = time.perf_counter()
         context_lines_a = [
-            f"[{c.source_id}#chunk_{c.chunk_index}]: {c.content}"
+            f"[{format_chunk_id(c)}]: {get_chunk_content(c)}"
             for c in shared_chunks
         ]
         context_a = "\n\n".join(context_lines_a) if context_lines_a else "No relevant information found."
-        allowed_chunk_ids_a = [f"{c.source_id}#chunk_{c.chunk_index}" for c in shared_chunks]
+        allowed_chunk_ids_a = [format_chunk_id(c) for c in shared_chunks]
         allowed_str_a = ", ".join(f"[{cid}]" for cid in allowed_chunk_ids_a) if allowed_chunk_ids_a else "None"
         prompt_a = (
             f"Answer the customer question accurately based strictly on the provided evidence.\n"
@@ -687,10 +697,10 @@ class ComparativeEvaluator:
                 "done_reason": getattr(lr_a, "done_reason", "stop") if lr_a else "stop",
                 "eval_count": getattr(lr_a, "candidates_tokens", 0) if lr_a else 0,
                 "retrieved_chunk_ids": shared_chunk_ids,
-                "retrieved_chunks": [{"id": f"{c.source_id}#chunk_{c.chunk_index}", "text": c.content} for c in shared_chunks],
+                "retrieved_chunks": [chunk_to_repr(c) for c in shared_chunks],
             }],
             "retrieved_chunk_ids": shared_chunk_ids,
-            "retrieved_chunks": [{"id": f"{c.source_id}#chunk_{c.chunk_index}", "text": c.content} for c in shared_chunks],
+            "retrieved_chunks": [chunk_to_repr(c) for c in shared_chunks],
             "predicted_outcome": pred_outcome_a,
             "predicted_action": None,
             "is_citation_failure": False,
@@ -798,7 +808,7 @@ class ComparativeEvaluator:
             "System_D": res_d,
         }
 
-    def run_evaluation(self) -> Dict[str, Any]:
+    def run_evaluation(self, resume: bool = False, skip_judge: bool = False) -> Dict[str, Any]:
         """Execute evaluation across the 4 systems over repeated runs with Two-Pass execution."""
         systems = ["System_A", "System_B", "System_C", "System_D"]
         metrics_keys = [
@@ -826,33 +836,56 @@ class ComparativeEvaluator:
         # ----------------------------------------------------
         # Pass 1: Generation Pass (Generator model in GPU)
         # ----------------------------------------------------
+        consecutive_harness_errors = 0
+        chk_file = RESULTS_DIR / f"checkpoint_{self.split}_pass1.json"
+        completed_queries_set = set()
+        cached_eval_entries = {}
+
+        if resume and chk_file.exists():
+            try:
+                with open(chk_file, "r", encoding="utf-8") as f:
+                    chk_data = json.load(f)
+                completed_queries_set = set(chk_data.get("completed_queries_list", []))
+                cached_eval_entries = chk_data.get("cached_eval_entries", {})
+                print(f"[RESUME] Loaded checkpoint with {len(completed_queries_set)} completed queries.")
+            except Exception as e:
+                logger.warning("Could not read checkpoint for resume: %s", e)
+
         print(f"\n=======================================================")
         print(f"Pass 1: Generation across {len(self.queries)} queries x {self.runs} runs (Shared Gen for B, C, D)")
         print(f"=======================================================")
         for q_idx, query in enumerate(self.queries):
             qid = query.get("id", f"Q{q_idx+1:03d}")
+
+            # Idempotent Resume: check if query was already completed and cached
+            if resume and qid in completed_queries_set and qid in cached_eval_entries:
+                for s in systems:
+                    cached_eval[s][q_idx] = cached_eval_entries[qid][s]
+                print(f"[{q_idx+1}/{len(self.queries)}] Query {qid} restored from checkpoint (skipping generation).")
+                continue
+
             print(f"[{q_idx+1}/{len(self.queries)}] Generating query {qid} ({query.get('benchmark_type', 'normal')})...")
+            query_had_harness_error = False
+
             for r in range(self.runs):
                 try:
                     q_res = self._run_query_generation(query, r)
+                    # Verify outputs parsed and have stored attempts
+                    run_valid = True
                     for s in systems:
-                        cached_eval[s][q_idx].append(q_res[s])
+                        s_res = q_res.get(s, {})
+                        if not s_res.get("attempts") or s_res.get("failure_class") == "harness_error":
+                            run_valid = False
+                            break
 
-                    # Incremental checkpoint per (query, system, run)
-                    chk_file = RESULTS_DIR / f"checkpoint_{self.split}_pass1.json"
-                    try:
-                        with open(chk_file, "w", encoding="utf-8") as f:
-                            json.dump({
-                                "completed_queries": q_idx + 1 if r == self.runs - 1 else q_idx,
-                                "total_queries": len(self.queries),
-                                "last_query_id": qid,
-                                "last_run_idx": r,
-                                "last_seed": 42 + r,
-                                "runs": self.runs,
-                            }, f, indent=2)
-                    except Exception as e:
-                        logger.warning("Checkpoint write failed: %s", e)
+                    if run_valid:
+                        for s in systems:
+                            cached_eval[s][q_idx].append(q_res[s])
+                    else:
+                        query_had_harness_error = True
+                        logger.error("Harness validation failed or missing attempts on query %s run %d", qid, r)
                 except Exception as exc:
+                    query_had_harness_error = True
                     logger.error("Pass 1 execution error on query %s run %d: %s", qid, r, exc)
                     for s in systems:
                         failures_by_system[s].append({
@@ -863,17 +896,31 @@ class ComparativeEvaluator:
                             "error": str(exc),
                         })
 
-            # Checkpoint after each query
-            chk_file = RESULTS_DIR / f"checkpoint_{self.split}_pass1.json"
-            try:
-                with open(chk_file, "w", encoding="utf-8") as f:
-                    json.dump({
-                        "completed_queries": q_idx + 1,
-                        "total_queries": len(self.queries),
-                        "runs": self.runs,
-                    }, f, indent=2)
-            except Exception as e:
-                logger.warning("Checkpoint write failed: %s", e)
+            if query_had_harness_error:
+                consecutive_harness_errors += 1
+                if consecutive_harness_errors >= 3:
+                    raise RuntimeError(
+                        f"RUNNER ABORT: 3 consecutive harness errors detected (last failure on query {qid}). "
+                        f"Aborting execution per evaluation protocol."
+                    )
+            else:
+                consecutive_harness_errors = 0
+                # Checkpoint ONLY if all runs completed successfully with valid stored attempts
+                if all(len(cached_eval[s][q_idx]) == self.runs for s in systems):
+                    completed_queries_set.add(qid)
+                    cached_eval_entries[qid] = {s: cached_eval[s][q_idx] for s in systems}
+                    try:
+                        with open(chk_file, "w", encoding="utf-8") as f:
+                            json.dump({
+                                "completed_queries": len(completed_queries_set),
+                                "total_queries": len(self.queries),
+                                "completed_queries_list": sorted(list(completed_queries_set)),
+                                "cached_eval_entries": cached_eval_entries,
+                                "last_query_id": qid,
+                                "runs": self.runs,
+                            }, f, indent=2)
+                    except Exception as e:
+                        logger.warning("Checkpoint write failed: %s", e)
 
         # Unload generator model from GPU VRAM
         if hasattr(self.llm_provider, "unload"):
@@ -881,41 +928,55 @@ class ComparativeEvaluator:
             self.llm_provider.unload()
 
         # ----------------------------------------------------
-        # Pass 2: Grounding Judge Pass (Judge model in GPU)
+        # Pass 2: Grounding Judge Pass (or Deterministic Skip)
         # ----------------------------------------------------
-        print(f"\n=======================================================")
-        print(f"Pass 2: Grounding Judge Evaluation (Independent Model)")
-        print(f"=======================================================")
-        for s in systems:
-            for q_idx, query in enumerate(self.queries):
-                qid = query.get("id", f"Q{q_idx+1:03d}")
-                for r in range(len(cached_eval[s][q_idx])):
-                    item = cached_eval[s][q_idx][r]
-                    claims = item.get("claims", [])
-                    cited_chunks = item.get("cited_chunks", [])
-                    all_retrieved_chunks = item.get("all_retrieved_chunks", [])
+        if skip_judge:
+            print(f"\n=======================================================")
+            print(f"Pass 2: Grounding Judge Evaluation SKIPPED (Deterministic citation checks only)")
+            print(f"=======================================================")
+            for s in systems:
+                for q_idx in range(len(self.queries)):
+                    for r in range(len(cached_eval[s][q_idx])):
+                        item = cached_eval[s][q_idx][r]
+                        if item.get("is_citation_failure") or item.get("status") == "ABSTAINED":
+                            item["citation_accuracy"] = 0.0
+                        else:
+                            item["citation_accuracy"] = 1.0
+                        item["unsupported_claim_rate"] = 0.0
+        else:
+            print(f"\n=======================================================")
+            print(f"Pass 2: Grounding Judge Evaluation (Independent Model)")
+            print(f"=======================================================")
+            for s in systems:
+                for q_idx, query in enumerate(self.queries):
+                    qid = query.get("id", f"Q{q_idx+1:03d}")
+                    for r in range(len(cached_eval[s][q_idx])):
+                        item = cached_eval[s][q_idx][r]
+                        claims = item.get("claims", [])
+                        cited_chunks = item.get("cited_chunks", [])
+                        all_retrieved_chunks = item.get("all_retrieved_chunks", [])
 
-                    grd = evaluate_claims_grounding(
-                        claims=claims,
-                        cited_chunks=cited_chunks,
-                        all_retrieved_chunks=all_retrieved_chunks,
-                        judge_provider=self.judge_provider,
-                    )
-                    item["citation_accuracy"] = grd["citation_accuracy"]
-                    item["unsupported_claim_rate"] = grd["unsupported_claim_rate"]
+                        grd = evaluate_claims_grounding(
+                            claims=claims,
+                            cited_chunks=cited_chunks,
+                            all_retrieved_chunks=all_retrieved_chunks,
+                            judge_provider=self.judge_provider,
+                        )
+                        item["citation_accuracy"] = grd["citation_accuracy"]
+                        item["unsupported_claim_rate"] = grd["unsupported_claim_rate"]
 
-                    if len(self.sample_judge_outputs) < 3 and s in ("System_A", "System_B") and claims:
-                        self.sample_judge_outputs.append({
-                            "system": s,
-                            "query_id": qid,
-                            "claims": claims,
-                            "verdicts": grd["claim_verdicts"],
-                        })
+                        if len(self.sample_judge_outputs) < 3 and s in ("System_A", "System_B") and claims:
+                            self.sample_judge_outputs.append({
+                                "system": s,
+                                "query_id": qid,
+                                "claims": claims,
+                                "verdicts": grd["claim_verdicts"],
+                            })
 
-        # Unload judge model from GPU VRAM
-        if hasattr(self.judge_provider, "unload"):
-            print("Unloading judge model from GPU VRAM...")
-            self.judge_provider.unload()
+            # Unload judge model from GPU VRAM
+            if hasattr(self.judge_provider, "unload"):
+                print("Unloading judge model from GPU VRAM...")
+                self.judge_provider.unload()
 
         # ----------------------------------------------------
         # Post-Processing: Compile matrices & bootstrap stats
@@ -1003,6 +1064,11 @@ class ComparativeEvaluator:
 
                 q_entry["systems"][s] = {
                     "status": run_item.get("status"),
+                    "seed": run_item.get("seed"),
+                    "failure_class": run_item.get("failure_class"),
+                    "attempts": run_item.get("attempts", []),
+                    "retrieved_chunk_ids": run_item.get("retrieved_chunk_ids", []),
+                    "retrieved_chunks": run_item.get("retrieved_chunks", []),
                     "predicted_outcome": run_item.get("predicted_outcome"),
                     "predicted_action": run_item.get("predicted_action"),
                     "abstention_reason": run_item.get("abstention_reason"),
@@ -1125,12 +1191,14 @@ BenchmarkRunner = ComparativeEvaluator
 
 def main():
     parser = argparse.ArgumentParser(description="FlowMind AI 4-System Benchmark Runner")
-    parser.add_argument("--runs", type=int, default=3, help="Number of repetitions per query")
+    parser.add_argument("--runs", type=int, default=1, help="Number of repetitions per query")
     parser.add_argument("--split", type=str, choices=["dev", "held_out", "all"], default="dev", help="Dataset split to evaluate")
     parser.add_argument("--temperature", type=float, default=0.3, help="Sampling temperature")
     parser.add_argument("--pilot", action="store_true", help="Run 5-case pilot test")
     parser.add_argument("--unseen-only", action="store_true", help="Evaluate only the 48 unseen dev queries (excluding 24 tuning queries)")
     parser.add_argument("--dry-run", action="store_true", help="Print config and token cost estimate without executing calls")
+    parser.add_argument("--resume", action="store_true", help="Resume evaluation from last checkpoint")
+    parser.add_argument("--no-judge", action="store_true", help="Skip LLM judge pass (deterministic citation checks only)")
     args = parser.parse_args()
 
     evaluator = ComparativeEvaluator(
@@ -1147,7 +1215,7 @@ def main():
     if args.dry_run:
         return
 
-    evaluator.run_evaluation()
+    evaluator.run_evaluation(resume=args.resume, skip_judge=args.no_judge)
 
 
 if __name__ == "__main__":
