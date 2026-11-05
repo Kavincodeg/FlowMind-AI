@@ -32,3 +32,6 @@ playwright-report/
 # OS
 .DS_Store
 Thumbs.db
+
+# Evaluation checkpoints
+backend/evaluation/results/checkpoint*.json
