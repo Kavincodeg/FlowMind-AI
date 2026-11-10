@@ -718,7 +718,7 @@ def run_post_hoc_system_a_pinned_analysis():
     qmap = {q["id"]: q for q in all_queries if q.get("split") == "test"}
     held_out_ids = sorted(list(qmap.keys()))
 
-    with open(ROOT / "backend" / "data" / "label_accept_sets.json", "r", encoding="utf-8") as f:
+    with open(ROOT / "backend" / "evaluation" / "results" / "audit" / "label_accept_sets.json", "r", encoding="utf-8") as f:
         accept_data = json.load(f)
     accept_sets = accept_data.get("accept_sets", accept_data)
 

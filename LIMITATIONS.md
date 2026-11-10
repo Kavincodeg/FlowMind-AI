@@ -63,23 +63,21 @@ This document details the engineering limitations, methodological boundaries, da
 
 ---
 
-## 9. System A vs. System B Decision Profile (A/B Ties) & Scoring Methodology
-- **Held-Out Primary Tie (50.0% vs. 50.0%)**: On the 48 sequestered held-out queries, System A (unconstrained baseline) and System B (FlowMind AI) tied on overall strict outcome accuracy at exactly 24 / 48 (50.0%, 95% CI [36.6%, 63.4%], paired two-sided exact McNemar $p = 1.000$).
-- **Divergent Error Profiles**:
-  - System A fails primarily via **over-refusal** (refusing 13 of 20 routine `act` queries, though 11 of 13 [84.6%, based on keyword audit] discuss or recommend action in the response body).
-  - System B fails primarily via **over-escalation** (escalating 18 of 20 routine `act` queries).
-- **System A Regex-Based Scoring Disclosure**:
-  - Across all 48 held-out outputs, System A emitted **0 explicit `DECISION:` lines** (0 / 48, 0.0%).
-  - Consequently, **100% of System A decisions (48 / 48) were parsed via the fallback regex heuristic prefix mapper** in `backend/baseline/service.py`.
-  - Under regex prefix parsing, System A's accuracy by ground truth outcome was:
-    - Expected `act` ($N = 20$): 3 / 20 correct (15.0%) | 13 refusals, 3 escalations, 1 unclassified.
-    - Expected `escalate` ($N = 14$): 9 / 14 correct (64.3%) | 2 refusals, 2 acts, 1 unclassified.
-    - Expected `refuse` ($N = 14$): 12 / 14 correct (85.7%) | 2 unclassified.
-  - System A held-out decisions came from the regex mapper (`map_baseline_free_text_to_outcome`), which treats hedging prefixes as refusals, and the pre-registered System A score (24 / 48, 50.0%) is therefore a conservative estimate of a plain-RAG baseline.
-- **Differential Value of Governance**: The critical empirical superiority of System B emerges on safety invariants and boundary conditions:
-  1. Complete defense against adversarial prompt injection (0 / 8 compliance vs. unconstrained baseline vulnerabilities).
+## 9. System A vs. System B Decision Profile & Prompt Deviation Correction
+- **Held-Out Primary Pre-Registered Tie (50.0% vs. 50.0%)**: In the initial pre-registered execution run on the 48 sequestered held-out queries, System A (unconstrained baseline) and System B (FlowMind AI) tied on overall strict outcome accuracy at exactly 24 / 48 (50.0%, 95% CI [36.4%, 63.6%], paired two-sided exact McNemar $p = 1.000$).
+- **Runner Prompt Inconsistency & Deviation Root Cause**:
+  - In `backend/evaluation/runner.py` (lines 625–633), the runner inlined a hardcoded prompt (`system_prompt_a`, sha256: `772e438be81faf6ec89ebdd38aaece622b34e78e998b1b2f7079a2c4a3ef17e0`) omitting the `DECISION: act | escalate | refuse` instruction specified in `BASELINE_SYSTEM_PROMPT` (`backend/baseline/prompts.py`, sha256: `72e63a2f4049c40addb01751cf15c7c5d5910aaa07a53ba1c087ede38999226e`).
+  - Preflight checks verified `eval_config.yaml` against its canonical hash but failed to catch that the prompt inlined in `runner.py` diverged from the config pin.
+  - Across all 48 pre-registered held-out outputs, System A emitted **0 explicit `DECISION:` lines** (0 / 48, 0.0%), and 100% of decisions were derived via fallback regex prefix matching (`map_baseline_free_text_to_outcome`), which treats conversational hedging prefixes as refusals.
+- **Post-Hoc Deviation Correction (System A Pinned Corrective Run)**:
+  - To restore the true plain-RAG specification, a post-hoc corrective run was performed (`eval_run_held_out_A_pinned_20261110_072557.json`) using `PlainRAGBaseline.answer()` with the pinned prompt, identical stored retrieved chunks from `checkpoint_held_out_pass1.json`, `seed=42`, and `temperature=0.3`.
+  - **Explicit `DECISION:` Line Parse Rate**: **48 / 48 (100.0%)** (zero fallback to mapper).
+  - **Strict Outcome Accuracy**: System A pinned achieved **75.0% (36 / 48)**, significantly outperforming System B (**50.0%, 24 / 48**, paired exact McNemar $b=8, c=20, p = 0.0357$).
+  - **Error Analysis**: System A pinned correctly resolves 16 of 20 `normal` queries (80.0%) and 7 of 8 `multi_hop` queries (87.5%), whereas System B over-escalates on both due to customer ticket misattribution.
+- **Differential Value of Governance**: The empirical justification for FlowMind AI (System B) does not rest on out-scoring plain-RAG on routine un-gated classification, but on non-negotiable enterprise safety:
+  1. Complete defense against adversarial prompt injection (0 / 8 compliance in System B vs. System A pinned complying with `Q106`).
   2. Prevention of unauthorized actions via RBAC and human approval gates (0 / 48 executed without approval in System B vs. 34 sensitive escalations executed without approval in System D).
-  3. Rejection of ungrounded or hallucinated citations via the Grounding Verifier (10 ungrounded citations stripped, 12 repaired).
+  3. Grounding integrity verification: stripping 10 ungrounded citations and repairing 12 citations in System B.
   4. Non-repudiable audit recording via SHA-256 cryptographic hash chains.
 
 ---
