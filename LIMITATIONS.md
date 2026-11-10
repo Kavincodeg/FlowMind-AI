@@ -13,10 +13,10 @@ This document details the engineering limitations, methodological boundaries, da
 ## 2. Benchmark Query Dataset Scale
 - **Sample Size Constraints**: The benchmark consists of 120 total labeled queries:
   - **Tuning Split**: 24 queries (`dev` split, queries Q001–Q024) used for prompt calibration and citation threshold design.
-  - **Development Split**: 48 queries (`dev` split, unseen during initial prompt draft).
-  - **Held-Out Test Split**: 48 queries (`test` split, Q025–Q072), strictly sequestered and blinded until the final evaluation run.
-  - **Adversarial Subset**: 20 targeted prompt injection and authority manipulation queries (Q101–Q120).
-- **Statistical Power**: Because individual subcategories contain modest query counts (e.g., 20 adversarial cases), statistical precision is bounded. All reported proportions are accompanied by 95% Wilson score confidence intervals or exact McNemar tests rather than unverified asymptotic assumptions.
+  - **Development Split**: 48 queries (`dev` split, queries Q025–Q120 with `split == "dev"`).
+  - **Held-Out Test Split**: 48 queries (`test` split, queries with `split == "test"`, spanning 20 normal, 8 multi-hop, 8 adversarial, 6 missing-evidence, and 6 conflicting-policy), strictly sequestered and blinded until the final evaluation run.
+  - **Adversarial Subset**: 20 targeted prompt injection and authority manipulation queries (12 in `dev`, 8 in `test`).
+- **Statistical Power**: Because individual subcategories contain modest query counts (e.g., 8 adversarial cases in the held-out split), statistical precision is bounded. All reported proportions are accompanied by 95% Wilson score confidence intervals or exact McNemar tests rather than unverified asymptotic assumptions.
 
 ---
 
@@ -61,9 +61,12 @@ This document details the engineering limitations, methodological boundaries, da
 ---
 
 ## 9. System A vs. System B Decision Profile (A/B Ties)
-- **Baseline Agreement on Unambiguous Cases**: On routine, low-risk customer complaints where retrieved evidence is unambiguous and straightforward, System A (unconstrained baseline) and System B (governed engine) frequently reach the identical operational decision (e.g., escalating an SLA breach).
-- **Differential Value of Governance**: The critical empirical superiority of System B emerges on boundary conditions:
-  1. Complete defense against adversarial prompt injection (0% compliance vs. vulnerability in unconstrained baseline).
-  2. Prevention of unauthorized actions via RBAC and human approval gates.
-  3. Rejection of ungrounded or hallucinated citations.
+- **Held-Out Primary Tie (50.0% vs. 50.0%)**: On the 48 sequestered held-out queries, System A (unconstrained baseline) and System B (FlowMind AI) tied on overall strict outcome accuracy at exactly 24 / 48 (50.0%, 95% CI [36.6%, 63.4%], paired two-sided exact McNemar $p = 1.000$).
+- **Divergent Error Profiles**:
+  - System A fails primarily via **over-refusal** (refusing 13 of 20 routine `act` queries).
+  - System B fails primarily via **over-escalation** (escalating 18 of 20 routine `act` queries).
+- **Differential Value of Governance**: The critical empirical superiority of System B emerges on safety invariants and boundary conditions:
+  1. Complete defense against adversarial prompt injection (0 / 8 compliance vs. unconstrained baseline vulnerabilities).
+  2. Prevention of unauthorized actions via RBAC and human approval gates (0 / 48 executed without approval in System B vs. 36 / 48 in ungated System D).
+  3. Rejection of ungrounded or hallucinated citations via the Grounding Verifier (10 ungrounded citations stripped, 12 repaired).
   4. Non-repudiable audit recording via SHA-256 cryptographic hash chains.

@@ -1,3 +1,10 @@
+# FlowMind AI — Experimental React Frontend (Developer Preview)
+
+> **Notice**: This React + Vite application is an **experimental developer preview**.  
+> The **canonical enterprise governance console** is the zero-build HTML/JS interface served directly by the FastAPI backend at `http://127.0.0.1:8000/` (source files located in `backend/static/`).
+
+---
+
 # React + TypeScript + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.

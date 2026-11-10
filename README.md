@@ -97,7 +97,7 @@ Complaint Investigation Request
           ↓
 [Phase 4] Empirical Evaluation Harness (FlowMind AI vs Plain-RAG comparison)
           ↓
-[Frontend] Interactive Enterprise Console (Vite + React + TypeScript)
+[Frontend] Interactive Enterprise Console (Canonical Static Console at / or React+Vite Developer Preview)
 ```
 
 ### Phase 1: Retrieval Foundation
@@ -207,6 +207,10 @@ FlowMind-AI/
 │   │   └── store.py          ← PostgreSQL + pgvector interface
 │   ├── security/             ← Identity & access control
 │   │   └── rbac.py           ← Role definitions, permission matrix & tokens
+│   ├── static/               ← Canonical enterprise governance console (HTML5 + JS + Tailwind)
+│   │   ├── index.html        ← Primary operations & audit console interface
+│   │   ├── app.js            ← Client orchestration & state management
+│   │   └── tailwind.js       ← Vendored local Tailwind distribution
 │   └── tests/                ← Comprehensive test suite
 │       ├── test_api.py          ← FastAPI endpoint integration tests
 │       ├── test_audit_chain.py  ← SHA-256 chain, linkage & tamper tests
@@ -217,7 +221,7 @@ FlowMind-AI/
 │       ├── test_rbac.py         ← Role permissions & token resolution tests
 │       ├── test_reasoning.py    ← Reasoning engine & injection defense tests
 │       └── test_retrieval.py    ← Unit & PostgreSQL integration tests
-├── frontend/                 ← React 18 + TypeScript web console
+├── frontend/                 ← React 18 + TypeScript web console (Experimental Developer Preview)
 │   ├── src/
 │   │   ├── components/       ← UI components
 │   │   │   ├── ApprovalGate.tsx         ← Human governance & decision UI
