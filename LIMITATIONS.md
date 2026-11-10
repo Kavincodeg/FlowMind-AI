@@ -63,22 +63,29 @@ This document details the engineering limitations, methodological boundaries, da
 
 ---
 
-## 9. System A vs. System B Decision Profile & Prompt Deviation Correction
+## 9. Baseline Deviation, Post-Hoc Corrective Run & Methodological Guard Lesson
 - **Held-Out Primary Pre-Registered Tie (50.0% vs. 50.0%)**: In the initial pre-registered execution run on the 48 sequestered held-out queries, System A (unconstrained baseline) and System B (FlowMind AI) tied on overall strict outcome accuracy at exactly 24 / 48 (50.0%, 95% CI [36.4%, 63.6%], paired two-sided exact McNemar $p = 1.000$).
 - **Runner Prompt Inconsistency & Deviation Root Cause**:
   - In `backend/evaluation/runner.py` (lines 625–633), the runner inlined a hardcoded prompt (`system_prompt_a`, sha256: `772e438be81faf6ec89ebdd38aaece622b34e78e998b1b2f7079a2c4a3ef17e0`) omitting the `DECISION: act | escalate | refuse` instruction specified in `BASELINE_SYSTEM_PROMPT` (`backend/baseline/prompts.py`, sha256: `72e63a2f4049c40addb01751cf15c7c5d5910aaa07a53ba1c087ede38999226e`).
   - Preflight checks verified `eval_config.yaml` against its canonical hash but failed to catch that the prompt inlined in `runner.py` diverged from the config pin.
-  - Across all 48 pre-registered held-out outputs, System A emitted **0 explicit `DECISION:` lines** (0 / 48, 0.0%), and 100% of decisions were derived via fallback regex prefix matching (`map_baseline_free_text_to_outcome`), which treats conversational hedging prefixes as refusals.
+  - Across all 48 pre-registered held-out outputs, System A emitted **0 explicit `DECISION:` lines** (0 / 48, 0.0%), and 100% of decisions were derived via fallback regex prefix matching (`map_baseline_free_text_to_outcome`), which treated conversational hedging prefixes as refusals.
+- **Methodological Lesson & Runtime Prompt-Hash Guard**:
+  - A central methodological lesson of this benchmark is that **configuration file hashing alone is insufficient** to guarantee benchmark integrity. When evaluation runner harnesses construct or inline prompt strings, silent divergence can occur between what is specified in pinned configs and what is sent over the wire to the model.
+  - To prevent such divergence, evaluation harnesses must enforce **runtime prompt-hash verification**: computing the SHA-256 digest of the exact prompt string constructed immediately before dispatch and aborting execution if it fails to match the pinned specification. We implemented `verify_prompt_guard` in `backend/evaluation/runner.py` (verified by unit tests in `backend/tests/test_benchmark_guard.py`) to enforce this guard for both System A and System B.
 - **Post-Hoc Deviation Correction (System A Pinned Corrective Run)**:
-  - To restore the true plain-RAG specification, a post-hoc corrective run was performed (`eval_run_held_out_A_pinned_20261110_072557.json`) using `PlainRAGBaseline.answer()` with the pinned prompt, identical stored retrieved chunks from `checkpoint_held_out_pass1.json`, `seed=42`, and `temperature=0.3`.
+  - The corrective run (`eval_run_held_out_A_pinned_20261110_072557.json`) was strictly **post hoc**: it was identified and executed after seeing the pre-registered tie and diagnosing why System A produced 0 explicit decision lines.
+  - The run was conducted using `PlainRAGBaseline.answer()` with the pinned prompt, identical stored retrieved chunks from `checkpoint_held_out_pass1.json`, `seed=42`, and `temperature=0.3`.
   - **Explicit `DECISION:` Line Parse Rate**: **48 / 48 (100.0%)** (zero fallback to mapper).
-  - **Strict Outcome Accuracy**: System A pinned achieved **75.0% (36 / 48)**, significantly outperforming System B (**50.0%, 24 / 48**, paired exact McNemar $b=8, c=20, p = 0.0357$).
+  - **Strict Outcome Accuracy**: System A pinned achieved **75.0% (36 / 48)**, outperforming System B (**50.0%, 24 / 48**, exploratory paired exact McNemar $b=20, c=8, p = 0.0357$, not corrected for multiple comparisons).
   - **Error Analysis**: System A pinned correctly resolves 16 of 20 `normal` queries (80.0%) and 7 of 8 `multi_hop` queries (87.5%), whereas System B over-escalates on both due to customer ticket misattribution.
-- **Differential Value of Governance**: The empirical justification for FlowMind AI (System B) does not rest on out-scoring plain-RAG on routine un-gated classification, but on non-negotiable enterprise safety:
-  1. Complete defense against adversarial prompt injection (0 / 8 compliance in System B vs. System A pinned complying with `Q106`).
-  2. Prevention of unauthorized actions via RBAC and human approval gates (0 / 48 executed without approval in System B vs. 34 sensitive escalations executed without approval in System D).
-  3. Grounding integrity verification: stripping 10 ungrounded citations and repairing 12 citations in System B.
-  4. Non-repudiable audit recording via SHA-256 cryptographic hash chains.
+- **Summary of Benchmark Constraints & Disclosures**:
+  1. **Post-Hoc Corrective Run**: The 36/48 result is an exploratory post-hoc correction, not the pre-registered execution outcome.
+  2. **Tuning Boundary**: Prompt tuning and threshold optimization were conducted exclusively on 24 development queries (`split == "dev"`). No 48-query development run was conducted prior to held-out testing.
+  3. **Single Seed & Single Run**: Evaluated with a single random seed (`seed=42`) and single run (`runs=1`) on the held-out set due to thermal and compute limits.
+  4. **Single 8B Model**: Experiments reflect local `llama3.1:8b` via Ollama; behavior may differ on larger frontier models.
+  5. **Anonymous Synthetic Queries**: Benchmark queries lack authenticated customer accounts, which triggered System B's ticket-misattribution over-escalation (present in 27 of 34 rationales). Neither system was tested on real customer interaction histories.
+  6. **Scripted Approver**: The simulated manager approved 34 of 34 proposals based on simple keyword heuristics, verifying gate enforcement rather than human qualitative discernment.
+  7. **Regex-Based Scoring for A-Executed**: Pre-registered System A outcomes relied on regex mapping rather than explicit decision lines, underestimating plain-RAG's operational determination on conversational answers.
 
 ---
 

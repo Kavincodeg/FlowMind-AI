@@ -126,13 +126,17 @@ Closed-loop workflow execution and governance:
 
 ### Phase 4: Comparative Empirical Evaluation & Truthful Benchmarks
 Automated benchmark and evaluation harness with truthful execution disclosures:
-- **30 Curated Benchmark Scenarios (Offline Logic Test)**: Evaluates FlowMind AI against Plain-RAG Baseline on Task Success Rate (100.0% vs 0.0%), Action Execution Accuracy (80.0% vs 0.0%), Citation Grounding Integrity (100.0% vs 100.0% via Option A chunk-level verification), Human Approval Gating Compliance (100.0% vs 0.0%), and Prompt Injection Defense (100.0% vs 0.0%).
-  - *Disclosure*: The comparative run executes on `MockLLMProvider` and mock keyword retriever as an offline logic test to verify governance rules, approval gates, RBAC boundaries, and cryptographic audit records deterministically, rather than measuring generative AI text quality.
+- **30 Curated Benchmark Scenarios (Offline Logic Verification)**: Tests architectural governance contracts deterministically against Plain-RAG Baseline on Human Approval Gating Compliance (100.0% vs 0.0%), RBAC Enforcement (100.0% vs 0.0%), and Cryptographic Audit Recording (100.0% vs 0.0%).
+  - *Disclosure*: This test executes on `MockLLMProvider` and mock keyword retriever as an offline logic test to verify governance rules, approval gates, RBAC boundaries, and cryptographic audit records by construction, rather than measuring generative text accuracy.
+- **Held-Out Generative Benchmark ($N = 48$, Llama 3.1 8B)**: Complete results detailed in [RESULTS.md](backend/evaluation/results/RESULTS.md) and [LIMITATIONS.md](LIMITATIONS.md):
+  - **Pre-Registered Primary Execution**: FlowMind AI and the Plain-RAG baseline tied on overall outcome accuracy at **50.0% each (24 / 48, paired exact McNemar $p = 1.000$)**.
+  - **Post-Hoc Deviation Correction**: When Plain-RAG was evaluated with its pinned decision prompt, it achieved **75.0% (36 / 48)** vs. FlowMind's **50.0% (24 / 48)** (exploratory paired exact McNemar $p = 0.0357$, uncorrected).
+  - **Core Empirical Finding**: FlowMind does not claim superior generative accuracy over plain RAG. Its lower score on routine queries is driven by an over-escalation bottleneck (escalating 18/20 normal queries, with ticket misattribution present in 27/34 rationales). Its contribution is an auditable, approval-gated architecture preventing unauthorized action execution (0/48 unsafe actions by gate construction vs. 34 sensitive actions executed without approval in ungated System D).
 - **Information Retrieval Quality (pgvector Semantic Vector Search)**: Evaluated against live PostgreSQL + pgvector with `all-MiniLM-L6-v2` sentence-transformer embeddings over 150 historical support tickets and 7 enterprise policies (187 chunks across 25 labeled test queries):
-  - **Precision@3**: 0.960 (exceeds target ≥ 0.500)
-  - **Precision@5**: 0.944 (exceeds target ≥ 0.400)
-  - **Recall@5**: 1.000 (exceeds target ≥ 0.600)
-  - **Mean Reciprocal Rank (MRR)**: 1.000 (exceeds target ≥ 0.700)
+  - **Precision@3**: 0.960 (target ≥ 0.500)
+  - **Precision@5**: 0.944 (target ≥ 0.400)
+  - **Recall@5**: 1.000 (target ≥ 0.600)
+  - **Mean Reciprocal Rank (MRR)**: 1.000 (target ≥ 0.700)
   - **Mean Retrieval Latency**: 795.2 ms (real vector embedding + ANN similarity search)
 - **Evaluation Retrieval Implementation Disclosure**: **eval uses in-memory MiniLM retrieval, not pgvector/HNSW**. The multi-system comparative benchmark harness indexes all 187 chunks in-memory with dense `all-MiniLM-L6-v2` embeddings and exact cosine similarity rather than requiring an external PostgreSQL/pgvector instance.
 - **Structural Invariants**: Automated tests verifying that no sensitive action executes without approval, no abstention executes, and every terminal workflow produces a valid audit record.

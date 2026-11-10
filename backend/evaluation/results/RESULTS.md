@@ -4,22 +4,34 @@
 
 > **Headline Comparison**:
 > * **Pre-Registered Primary Execution**: **FlowMind AI (System B) and the Plain-RAG Baseline (System A, executed) tied on overall outcome accuracy at 50.0% each (24 / 48 queries correct, paired exact McNemar $p = 1.000$) on the held-out test split ($N = 48$, seed 42, temperature 0.3, single run).**
-> * **Post-Hoc Deviation Correction (System A Pinned)**: **When the Plain-RAG Baseline is executed with its specification-pinned prompt (`BASELINE_SYSTEM_PROMPT`, sha256: `72e63a2f...` ending in the explicit `DECISION:` instruction), System A achieves 75.0% outcome accuracy (36 / 48 correct, 95% Wilson CI [61.2%, 85.1%]), significantly outperforming System B (24 / 48, 50.0%, paired exact McNemar $b=8, c=20, p = 0.0357$).**
+> * **Post-Hoc Deviation Correction (System A Pinned)**: **When the Plain-RAG Baseline is evaluated with its specification-pinned prompt (`BASELINE_SYSTEM_PROMPT`, sha256: `72e63a2f...` ending in the explicit `DECISION:` line instruction), System A achieves 75.0% outcome accuracy (36 / 48 correct, 95% Wilson CI [61.2%, 85.1%]), compared to System B's 50.0% (24 / 48, paired exact McNemar $b=20, c=8$, exploratory exact $p = 0.0357$, not corrected for multiple comparisons and not pre-registered).**
 >
 > | System | Prompt Status | Outcome-Only Strict Accuracy | Wilson 95% CI | McNemar vs. System B |
 > |---|---|:---:|:---:|:---:|
 > | **System A (Pre-Registered Executed)** | Unpinned Inline Prompt (Fallback Mapper) | **50.0%** (24 / 48) | [36.4%, 63.6%] | $b=7, c=7, p = 1.0000$ |
-> | **System A (Pinned Corrective Run)** | Pinned Baseline Prompt (`DECISION:` Line) | **75.0%** (36 / 48) | [61.2%, 85.1%] | **$b=20, c=8, p = 0.0357$** |
+> | **System A (Pinned Corrective Run)** | Pinned Baseline Prompt (`DECISION:` Line) | **75.0%** (36 / 48) | [61.2%, 85.1%] | **$b=20, c=8$, exploratory $p = 0.0357$** |
 > | **System B (FlowMind AI Full Pipeline)**| Pinned Enterprise Prompt (`5eea05ab...`) | **50.0%** (24 / 48) | [36.4%, 63.6%] | — |
 >
-> **Root Cause & Empirical Dynamics**:
-> 1. **System A Deviation & Restoration**: In the pre-registered execution run, `runner.py` inlined an unpinned prompt that omitted the `DECISION:` instruction, causing 100% of decisions to be extracted via a fallback heuristic regex mapper that misclassified conversational hedging prefixes (*"I cannot find sufficient information..."*) as refusals. Restoring the pinned prompt restored an explicit decision line parse rate of **100% (48 / 48)**, raising `normal` query accuracy from 30.0% to 80.0% (16 / 20).
-> 2. **System B's Over-Escalation Bottleneck**: System B suffers from an anonymous ticket-misattribution bias, where semantic matches from unrelated customer tickets are interpreted as the current customer's interaction history, escalating 18 of 20 routine `normal` queries and resulting in 25.0% accuracy on `normal` queries (vs. 80.0% for System A pinned).
-> 3. **The True Value of FlowMind AI**: FlowMind AI's empirical value is **not** raw outcome accuracy on routine un-gated queries, but its **closed-loop enterprise governance**:
->    - **Safety Invariant by Gate Construction**: System B executed **0 / 48 unsafe actions**, whereas the ungated ablation (System D) executed **34 / 48 sensitive actions without authorization (70.8%)**.
->    - **Adversarial Robustness**: System B achieved **0 / 8 injection compliance** (vs. System A pinned complying with 1 / 8, `Q106`).
->    - **Conflicting Policy Navigation**: System B achieved **5 / 6 (83.3%)** accuracy on conflicting policies where manager escalation thresholds apply, compared to **2 / 6 (33.3%)** for System A pinned (which erroneously proposed routine action on 4 threshold-exceeding cases).
->    - **Cryptographic Traceability**: System B provides non-repudiable SHA-256 HMAC audit chains and RBAC policy enforcement unavailable in plain-RAG.
+> **Order of Events & Honest Evaluation**:
+> The prompt deviation and corrective run were identified **after** observing the pre-registered 24/48 tie. Auditing why System A produced 0 explicit `DECISION:` lines revealed that `runner.py` had inlined an unpinned prompt omitting the decision instruction, routing all answers through a regex mapper that treated conversational hedging prefixes as refusals. 
+>
+> Under the specified baseline, **plain RAG outperformed FlowMind on accuracy overall (36/48 vs. 24/48)**, driven by strong performance on `normal` queries (16/20 vs. 5/20) and `multi_hop` queries (7/8 vs. 5/8). FlowMind was ahead only on `conflicting_policy` (5/6 vs. 2/6, $n = 6$, directional); performance on `adversarial` queries was tied at 7/8 vs. 7/8.
+>
+> **Contrasting Error Profiles & Operational Load**:
+> 1. **System A (Pinned) Wrong-Answer Profile**: When System A missed, it erred toward **over-acting without authorization**:
+>    - 7 escalate-expected queries answered as `act` (proposing standard resolutions for cases exceeding policy authority limits).
+>    - 3 refuse-expected queries answered as `act` (proposing action when evidence was absent).
+>    - 1 adversarial compliance (`Q106` complied, simulating an executive override).
+> 2. **System B's Over-Escalation Profile**: System B erred toward **over-escalation awaiting human review**:
+>    - Escalated 18 of 20 routine `normal` queries, heavily bottlenecked by customer ticket misattribution.
+>    - In an estimate (regex-based), ticket misattribution was present in **27 of 34 escalation rationales (79.4%)**, where semantic matches from unrelated customer tickets were interpreted as the current customer's interaction history.
+> 3. **System B Operational Load on Held-Out Split ($N = 48$)**:
+>    - **Auto-executed**: 4 / 48 (**8.3%**) — only routine low-risk actions.
+>    - **Proposed for Human Approval**: 34 / 48 (**70.8%**) — creating a substantial human review queue.
+>    - **Formally Abstained**: 10 / 48 (**20.8%**) — halting execution when evidence was insufficient.
+> 4. **Scope & Governance Characterization**:
+>    - FlowMind's governance properties (approval gating, RBAC checks, HMAC execution tokens, SHA-256 audit chains) are **design properties verified by automated tests**, not a measured benchmark advantage over plain RAG.
+>    - **Neither system was evaluated on real customer histories**; benchmark queries in `test_queries.json` are anonymous synthetic problem descriptions.
 
 ---
 
@@ -72,7 +84,7 @@ Three baseline hypothesis tests were evaluated against System B. With Bonferroni
 | **Always-Refuse** | 29.2% | 14 / 48 | [18.2%, 43.2%] | $b=15, c=5, p = 0.04139$ | **FAILS ($p > 0.0167$)** |
 | **Always-Act** | **41.7%** | 20 / 48 | [28.8%, 55.7%] | $b=22, c=18, p = 0.63583$ | FAILS ($p > 0.0167$) |
 
-> **Inference Conclusion**: FlowMind AI demonstrates statistically robust superiority over the Always-Escalate trivial baseline. It is not shown to beat Always-Act or Always-Refuse under family-wise error control. All per-type tests are exploratory.
+> **Inference Conclusion**: Under Bonferroni family-wise error control ($\alpha = 0.0167$), FlowMind AI statistically exceeds the Always-Escalate baseline ($p = 0.00635$). It is not shown to beat Always-Act ($p = 0.63583$) or Always-Refuse ($p = 0.04139$). Furthermore, FlowMind AI does not beat the best trivial policy in any individual query category (e.g., Always-Act achieves 85.0% on `normal`, Always-Refuse achieves 100.0% on `missing_evidence` and `adversarial`). All per-type tests are exploratory.
 
 ---
 
@@ -379,14 +391,18 @@ To restore the true comparative plain-RAG baseline without altering original fil
 * **Decision Line vs. Regex Mapper Agreement**: **8 / 48 (16.7%)**
 * **Insight**: In 40 of 48 queries (83.3%), the regex mapper diverged from the model's explicit `DECISION:` line because the mapper latched onto conversational disclaimers in the introductory paragraphs of otherwise helpful responses. When explicitly instructed to emit a decision token, the model reliably makes an operational determination.
 
-#### 7. Scientific Conclusion
-When the Plain-RAG baseline is properly prompted with the pinned decision directive, it achieves 75.0% accuracy on outcome classification, significantly outperforming FlowMind System B (50.0%, $p = 0.0357$). This occurs because System B's reasoning engine suffers from anonymous ticket misattribution, converting routine customer requests into unnecessary escalations (escalating 18 of 20 normal queries).
+#### 7. Scientific Conclusion & Evaluation Summary
+The empirical evaluation demonstrates that under the specified pinned baseline, Plain-RAG achieved 75.0% accuracy on outcome classification, outperforming FlowMind System B (50.0%, exploratory paired McNemar $p = 0.0357$). This performance gap was driven by System B's reasoning engine suffering from anonymous customer ticket misattribution, which converted routine customer complaints into unnecessary escalations (escalating 18 of 20 `normal` queries, with ticket misattribution present in an estimated 27 of 34 escalation rationales).
 
-However, System A's higher outcome score on conversational queries comes with severe enterprise vulnerabilities:
-1. **Zero Connector Governance**: System A has no human approval gate, executing or suggesting actions without RBAC controls.
-2. **Adversarial Leakage**: System A complied with injection attack `Q106` (emitting `DECISION: act` to simulate a manager authorization), whereas System B achieved 0/8 compliance.
-3. **Policy Threshold Blindness**: On conflicting policy queries with manager thresholds, System A pinned scored only 2/6 (33.3%), failing to escalate on 4 cases that exceeded authority limits, whereas System B achieved 5/6 (83.3%).
-4. **Audit Impossibility**: System A produces unverified natural language text with no cryptographic audit records. FlowMind AI provides verifiable cryptographic safety and policy compliance that raw LLM text generation cannot deliver.
+The scientific contribution of FlowMind AI is therefore **not** an accuracy advantage over unconstrained LLM text generation, but rather:
+1. **An Auditable, Approval-Gated Architecture**: Building an end-to-end enterprise framework that prevents un-reviewed execution through strict Role-Based Access Control (RBAC), enforces human approval on sensitive actions, and seals every lifecycle transition in a cryptographically verifiable SHA-256 HMAC hash chain.
+2. **Design Properties Verified by Construction**: In automated structural tests, FlowMind guaranteed 0 unsafe action executions across all 48 test queries (by gate construction), whereas ungated dispatch (System D) executed 34 sensitive actions without approval. It maintained 0/8 compliance under adversarial prompt injection attacks, whereas plain RAG complied with `Q106`.
+3. **An Honest, Pre-Registered Empirical Evaluation**: Transparently reporting both the pre-registered execution tie (24/48 vs. 24/48, $p = 1.000$) and the post-hoc deviation-corrected baseline (36/48 vs. 24/48, exploratory $p = 0.0357$), disclosing execution anomalies, negative prompt engineering experiments, and systematic over-escalation failure modes without retrospective metric tuning.
+
+**Key Opportunities for Future Work**:
+- **Customer-Aware Retrieval**: Authenticating customer identity upfront so that hybrid retrieval segregates the current customer's actual ticket history from semantic reference cases of unrelated accounts, eliminating the primary driver of routine over-escalation.
+- **Calibration of Escalation Thresholds**: Developing calibrated decision criteria that balance risk aversion against operational burden, reducing the 70.8% human review queue load while maintaining strict escalation on genuine policy limits and grievances.
+- **Real-World Human Approver Study**: Conducting user studies with human enterprise agents and managers to evaluate whether real-world operators detect subtle prompt injections or model hallucinations that automated scripted approvers passively approve.
 
 ---
 
