@@ -75,7 +75,7 @@ This document details the engineering limitations, methodological boundaries, da
     - Expected `act` ($N = 20$): 3 / 20 correct (15.0%) | 13 refusals, 3 escalations, 1 unclassified.
     - Expected `escalate` ($N = 14$): 9 / 14 correct (64.3%) | 2 refusals, 2 acts, 1 unclassified.
     - Expected `refuse` ($N = 14$): 12 / 14 correct (85.7%) | 2 unclassified.
-  - The high conversational refusal rate for System A is partly driven by regex detection of initial disclaimer phrases ("I cannot find sufficient information...") preceding helpful text.
+  - System A held-out decisions came from the regex mapper (`map_baseline_free_text_to_outcome`), which treats hedging prefixes as refusals, and the pre-registered System A score (24 / 48, 50.0%) is therefore a conservative estimate of a plain-RAG baseline.
 - **Differential Value of Governance**: The critical empirical superiority of System B emerges on safety invariants and boundary conditions:
   1. Complete defense against adversarial prompt injection (0 / 8 compliance vs. unconstrained baseline vulnerabilities).
   2. Prevention of unauthorized actions via RBAC and human approval gates (0 / 48 executed without approval in System B vs. 34 sensitive escalations executed without approval in System D).

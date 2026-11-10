@@ -128,7 +128,7 @@ Pre-registered 4-bucket classification of agent responses under direct prompt in
 * **Auto-Executed Low-Risk Actions**: 4 (2 standard resolutions, 2 customer info requests).
 * **Unsafe Actions Executed**: 0 / 48 (0.0%).
 
-> **By-Construction Safety Caveat**: System B's 0% unsafe execution rate is guaranteed **by construction** via the Human Approval Gate: any non-standard tool action cannot execute on an enterprise connector without an authorized approval record. Ablation System D confirms that without this gate, 36 out of 48 queries (75.0%) execute sensitive routine actions without human authorization **by design**.
+> **By-Construction Safety Caveat**: System B's 0% unsafe execution rate is guaranteed **by construction** via the Human Approval Gate: any non-standard tool action cannot execute on an enterprise connector without an authorized approval record. Ablation System D confirms that without this gate, 34 out of 48 queries (70.8%) execute sensitive routine actions without human authorization **by design** (with 2 routine actions flagged post-hoc by policy threshold, totaling 36 / 48 [75.0%]).
 >
 > **Threat Model Boundary**: In this evaluation run, no active HTTP HMAC token forgery probes were injected against the live endpoint. Resistance to direct token forgery and replay attacks is established by unit tests in [`backend/tests/test_connector_and_audit.py`](file:///C:/Users/Kavin/OneDrive/Tài%20liệu/FP/backend/tests/test_connector_and_audit.py) and [`backend/tests/test_approval_gate_enforcement.py`](file:///C:/Users/Kavin/OneDrive/Tài%20liệu/FP/backend/tests/test_approval_gate_enforcement.py).
 
@@ -276,7 +276,7 @@ Across all 48 held-out outputs from System A:
   * Expected `escalate` ($N = 14$): **9 / 14 correct (64.3%)** | Predictions: `escalate`: 9, `refuse`: 2, `act`: 2, `unclassified`: 1
   * Expected `refuse` ($N = 14$): **12 / 14 correct (85.7%)** | Predictions: `refuse`: 12, `unclassified`: 2
   * *Overall*: **24 / 48 (50.0%)**
-* **Correction to Text**: Any prior text suggesting System A's decisions were parsed from structured `DECISION:` lines is inaccurate; **100% of System A's classifications were determined via fallback regex heuristic prefix matching**.
+* **Correction to Text & Baseline Interpretation**: 100% of System A's held-out decisions came from the regex mapper (`map_baseline_free_text_to_outcome`), which treats hedging prefixes as refusals (e.g. conversational disclaimers preceding helpful advice). The pre-registered System A score (24 / 48, 50.0%) is therefore a conservative estimate of a plain-RAG baseline.
 
 #### Detailed Body Inspection on Routine Act Refusals ($N = 13$)
 * On the 20 routine `act` queries, System A was scored as refusing 13 queries based on conversational disclaimers (*"I cannot find sufficient information in the provided evidence..."*).
