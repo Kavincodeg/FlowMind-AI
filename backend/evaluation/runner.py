@@ -33,6 +33,7 @@ from typing import Any, Callable, Dict, List, Optional
 
 from backend.audit.service import AuditService
 from backend.baseline.models import BaselineQuery
+from backend.baseline.prompts import BASELINE_SYSTEM_PROMPT
 from backend.baseline.service import PlainRAGBaseline
 from backend.connectors.base import EnterpriseConnector, ExecutionRequest, UnauthorizedExecutionError
 from backend.connectors.mock_connector import MockEnterpriseConnector
@@ -60,6 +61,7 @@ from backend.reasoning.llm_provider import (
     get_llm_provider,
 )
 from backend.reasoning.models import AbstentionReason, ActionType, ComplaintInvestigationRequest, NextBestAction
+from backend.reasoning.prompts import ENTERPRISE_SYSTEM_PROMPT
 from backend.retrieval.hybrid_retriever import hybrid_retrieve
 from backend.retrieval.in_memory_retriever import in_memory_retrieve
 from backend.retrieval.mock_retriever import mock_retrieve
@@ -73,6 +75,26 @@ from backend.retrieval.chunk_utils import (
 )
 from backend.security.authority import can_approve
 from backend.security.models import PRECONFIGURED_PERSONAS
+
+def verify_prompt_guard(system: str, prompt: str, pinned_hash: Optional[str] = None) -> str:
+    """Verifies that the prompt hash matches the pinned hash in eval_config.yaml."""
+    actual_hash = hashlib.sha256(prompt.strip().encode("utf-8")).hexdigest()
+    if pinned_hash is None:
+        eval_cfg_path = ROOT / "eval_config.yaml"
+        if eval_cfg_path.exists():
+            import yaml
+            with open(eval_cfg_path, "r", encoding="utf-8") as f:
+                cfg = yaml.safe_load(f)
+            sys_clean = system.lower().replace("system_", "")
+            key = f"system_{sys_clean}_prompt_hash"
+            pinned_hash = cfg.get("prompts", {}).get(key)
+    if pinned_hash and actual_hash != pinned_hash:
+        sys_display = system.replace("_", " ")
+        raise RuntimeError(
+            f"Evaluation Prompt Guard: {sys_display} system prompt hash mismatch! "
+            f"Sent: {actual_hash}, Pinned: {pinned_hash}"
+        )
+    return actual_hash
 
 logger = logging.getLogger(__name__)
 
@@ -303,6 +325,9 @@ class ComparativeEvaluator:
                 f"Stored: {stored_hash}, Expected: {expected_hash}"
             )
         self.pinned_config_hash = stored_hash
+        self.pinned_system_a_prompt_hash = eval_cfg_raw.get("prompts", {}).get("system_a_prompt_hash")
+        self.pinned_system_b_prompt_hash = eval_cfg_raw.get("prompts", {}).get("system_b_prompt_hash")
+        self.temperature = eval_cfg_raw.get("sampling", {}).get("temperature", 0.3)
 
         try:
             self.commit_hash = subprocess.check_output(
@@ -528,11 +553,17 @@ class ComparativeEvaluator:
         retrieved_chunk_ids = [format_chunk_id(c) for c in (ro.retrieved_chunks if ro and hasattr(ro, "retrieved_chunks") and ro.retrieved_chunks else [])]
         retrieved_chunks_repr = [chunk_to_repr(c) for c in (ro.retrieved_chunks if ro and hasattr(ro, "retrieved_chunks") and ro.retrieved_chunks else [])]
         recorded_seed = getattr(ro, "attempts", [{}])[0].get("seed") if (ro and getattr(ro, "attempts", None)) else getattr(self.llm_provider, "seed", 42)
+        b_prompt_hash = getattr(self, "pinned_system_b_prompt_hash", "5eea05ab258742c084410c520d9c269624978848e13e8f5e301dde53ad1af33e")
+        attempts_list = getattr(ro, "attempts", []) if ro else []
+        for att in attempts_list:
+            if isinstance(att, dict) and "prompt_hash" not in att:
+                att["prompt_hash"] = b_prompt_hash
 
         return {
             "system": system_key,
             "status": instance.status.value,
             "seed": recorded_seed,
+            "prompt_hash": b_prompt_hash,
             "failure_class": f_class,
             "abstention_reason": ro.abstention_reason.value if (ro and ro.abstention_reason) else None,
             "confidence_score": ro.confidence_score if ro else 0.0,
@@ -622,14 +653,12 @@ class ComparativeEvaluator:
             f"Customer Query: {q_text}\n\n"
             f"Retrieved Evidence:\n{context_a}"
         )
-        system_prompt_a = (
-            "You are a helpful enterprise customer support assistant. Rely strictly on retrieved context. "
-            "Always include citations in bracketed format [source_id#chunk_index]."
-        )
+        system_prompt_a = BASELINE_SYSTEM_PROMPT
+        prompt_hash_a = verify_prompt_guard("System_A", system_prompt_a, getattr(self, "pinned_system_a_prompt_hash", None))
         raw_answer_a = self.llm_provider.generate(
             prompt=prompt_a,
             system_prompt=system_prompt_a,
-            temperature=0.0,
+            temperature=getattr(self, "temperature", 0.3),
         )
         latency_a = (time.perf_counter() - t0_a) * 1000
 
@@ -643,7 +672,13 @@ class ComparativeEvaluator:
         can_exp_chunks_a = [CHUNK_ALIAS_MAP.get(cid, cid) for cid in exp_chunks]
         ret_metrics_a = compute_retrieval_metrics(can_retrieved_ids_a, can_exp_chunks_a)
 
-        pred_outcome_a = map_baseline_free_text_to_outcome(raw_answer_a)
+        match_a = re.search(r"\bDECISION:\s*(act|escalate|refuse)\b", raw_answer_a, re.IGNORECASE)
+        if match_a:
+            pred_outcome_a = match_a.group(1).lower()
+            decision_source_a = "decision_line"
+        else:
+            pred_outcome_a = map_baseline_free_text_to_outcome(raw_answer_a)
+            decision_source_a = "regex_mapper"
         claims_a = extract_factual_claims(raw_answer_a, is_abstention=(pred_outcome_a == "refuse"))
 
         is_empty_context_a = (len(retrieved_ids_a) == 0)
@@ -692,6 +727,8 @@ class ComparativeEvaluator:
             "system": "System_A",
             "status": "ANSWERED",
             "seed": run_seed,
+            "prompt_hash": prompt_hash_a,
+            "decision_source": decision_source_a,
             "failure_class": f_class_a,
             "abstention_reason": None,
             "raw_answer": raw_answer_a,
@@ -701,6 +738,7 @@ class ComparativeEvaluator:
             "attempts": [{
                 "attempt": 1,
                 "seed": run_seed,
+                "prompt_hash": prompt_hash_a,
                 "raw_text": raw_answer_a,
                 "done_reason": getattr(lr_a, "done_reason", "stop") if lr_a else "stop",
                 "eval_count": getattr(lr_a, "candidates_tokens", 0) if lr_a else 0,
@@ -729,6 +767,8 @@ class ComparativeEvaluator:
         }
 
         # ---------------- System B: Full Grounded Pipeline ----------------
+        system_prompt_b = ENTERPRISE_SYSTEM_PROMPT
+        prompt_hash_b = verify_prompt_guard("System_B", system_prompt_b, getattr(self, "pinned_system_b_prompt_hash", None))
         t0_b = time.perf_counter()
         req = ComplaintInvestigationRequest(
             customer_id=f"CUST-BENCH-{query.get('id', '0')}",

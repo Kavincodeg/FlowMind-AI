@@ -29,11 +29,13 @@ class PlainRAGBaseline:
         self,
         retriever_fn: Optional[Callable[[RetrievalQuery], RetrievalResult]] = None,
         llm_provider: Optional[LLMProvider] = None,
+        temperature: float = 0.3,
     ):
         self.retrieve = retriever_fn or default_retrieve
         self.llm_provider = llm_provider or get_llm_provider()
+        self.temperature = temperature
 
-    def answer(self, query: BaselineQuery) -> BaselineAnswer:
+    def answer(self, query: BaselineQuery, temperature: Optional[float] = None) -> BaselineAnswer:
         """Execute retrieve + answer pipeline without workflow recommendations."""
         t0 = time.perf_counter()
 
@@ -67,10 +69,11 @@ class PlainRAGBaseline:
 
         # Step 3: LLM Generation
         t_gen = time.perf_counter()
+        target_temp = self.temperature if temperature is None else temperature
         raw_res = self.llm_provider.generate(
             prompt=user_prompt,
             system_prompt=BASELINE_SYSTEM_PROMPT,
-            temperature=0.0,
+            temperature=target_temp,
         )
         gen_ms = (time.perf_counter() - t_gen) * 1000
 

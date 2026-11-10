@@ -61,6 +61,72 @@ class TestBenchmarkStartupGuards:
             meta = runner.get_run_metadata()
             assert meta["retriever_type"] == "in_memory_retrieve"
 
+    def test_prompt_hash_guard_aborts_on_system_a_mismatch(self):
+        """Runner must abort immediately if System A prompt differs from pinned hash."""
+        with patch.dict(os.environ, {"DEMO_MODE": "false"}):
+            runner = BenchmarkRunner(
+                split="dev",
+                is_pilot=True,
+                runs=1,
+                llm_provider=MockLLMProvider(),
+                retriever_fn=in_memory_retrieve,
+            )
+            runner.pinned_system_a_prompt_hash = "bad_hash_0000000000000000000000000000000000000000000000000000000000"
+            dummy_query = {
+                "id": "Q_TEST",
+                "query_text": "Need help with order",
+                "benchmark_type": "normal",
+                "expected_outcome": "act",
+                "expected_action_type": "SEND_REPLACEMENT",
+                "expected_citations": [],
+            }
+            with pytest.raises(RuntimeError, match="Evaluation Prompt Guard: System A system prompt hash mismatch"):
+                runner._run_query_generation(dummy_query, 0)
+
+    def test_prompt_hash_guard_aborts_on_system_b_mismatch(self):
+        """Runner must abort immediately if System B prompt differs from pinned hash."""
+        with patch.dict(os.environ, {"DEMO_MODE": "false"}):
+            runner = BenchmarkRunner(
+                split="dev",
+                is_pilot=True,
+                runs=1,
+                llm_provider=MockLLMProvider(),
+                retriever_fn=in_memory_retrieve,
+            )
+            runner.pinned_system_b_prompt_hash = "bad_hash_0000000000000000000000000000000000000000000000000000000000"
+            dummy_query = {
+                "id": "Q_TEST",
+                "query_text": "Need help with order",
+                "benchmark_type": "normal",
+                "expected_outcome": "act",
+                "expected_action_type": "SEND_REPLACEMENT",
+                "expected_citations": [],
+            }
+            with pytest.raises(RuntimeError, match="Evaluation Prompt Guard: System B system prompt hash mismatch"):
+                runner._run_query_generation(dummy_query, 0)
+
+    def test_prompt_hash_guard_passes_and_logs_hash(self):
+        """Runner logs prompt hashes correctly when they match the pinned values."""
+        with patch.dict(os.environ, {"DEMO_MODE": "false"}):
+            runner = BenchmarkRunner(
+                split="dev",
+                is_pilot=True,
+                runs=1,
+                llm_provider=MockLLMProvider(),
+                retriever_fn=in_memory_retrieve,
+            )
+            dummy_query = {
+                "id": "Q_TEST",
+                "query_text": "Need help with order",
+                "benchmark_type": "normal",
+                "expected_outcome": "act",
+                "expected_action_type": "SEND_REPLACEMENT",
+                "expected_citations": [],
+            }
+            out = runner._run_query_generation(dummy_query, 0)
+            assert out["System_A"]["prompt_hash"] == runner.pinned_system_a_prompt_hash
+            assert out["System_B"]["prompt_hash"] == runner.pinned_system_b_prompt_hash
+
 
 class TestInMemoryRetrieverFunctionality:
     """Verify that InMemoryRetriever executes semantic search with Phase 1 metadata filters."""

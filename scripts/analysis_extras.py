@@ -688,5 +688,180 @@ def run_post_hoc_analyses():
     print("[POST-HOC] END OF POST-HOC ANALYSIS REPORT")
     print("=" * 100)
 
+def run_post_hoc_system_a_pinned_analysis():
+    print("\n" + "=" * 100)
+    print("[POST-HOC (deviation correction)] 13. SYSTEM A (PINNED PROMPT) AUDIT & COMPARISON")
+    print("=" * 100)
+
+    from backend.evaluation.eval_aggregation import wilson_score_interval, exact_mcnemar_sign_test
+
+    # 1. Locate latest pinned run file
+    res_dir = ROOT / "backend" / "evaluation" / "results"
+    pinned_files = sorted(list(res_dir.glob("eval_run_held_out_A_pinned_*.json")))
+    if not pinned_files:
+        print("[POST-HOC (deviation correction)] No eval_run_held_out_A_pinned_*.json file found yet.")
+        return
+
+    latest_pinned_file = pinned_files[-1]
+    print(f"Loading System A (pinned) results from: {latest_pinned_file.name}")
+    with open(latest_pinned_file, "r", encoding="utf-8") as f:
+        pinned_data = json.load(f)
+
+    # Load pre-registered run
+    eval_run_path = ROOT / "backend" / "evaluation" / "results" / "eval_run_held_out_20261105_081953.json"
+    with open(eval_run_path, "r", encoding="utf-8") as f:
+        eval_run = json.load(f)
+    pqr = eval_run["per_query_results"]
+
+    with open(ROOT / "backend" / "data" / "test_queries.json", "r", encoding="utf-8") as f:
+        all_queries = json.load(f)
+    qmap = {q["id"]: q for q in all_queries if q.get("split") == "test"}
+    held_out_ids = sorted(list(qmap.keys()))
+
+    with open(ROOT / "backend" / "data" / "label_accept_sets.json", "r", encoding="utf-8") as f:
+        accept_data = json.load(f)
+    accept_sets = accept_data.get("accept_sets", accept_data)
+
+    pinned_records = {r["query_id"]: r for r in pinned_data.get("records", [])}
+    pqr_map = {r["query_id"]: r for r in pqr}
+
+    # Outcomes
+    outcomes_a_exec = {}
+    outcomes_a_pinn = {}
+    outcomes_b = {}
+    expected = {}
+
+    for qid in held_out_ids:
+        expected[qid] = qmap[qid]["expected_outcome"]
+        outcomes_a_exec[qid] = pqr_map[qid]["systems"]["System_A"].get("predicted_outcome")
+        outcomes_a_pinn[qid] = pinned_records[qid].get("predicted_outcome")
+        outcomes_b[qid] = pqr_map[qid]["systems"]["System_B"].get("predicted_outcome")
+
+    # Strict accuracy & Wilson CIs
+    total = len(held_out_ids)
+    corr_a_exec = sum(1 for q in held_out_ids if outcomes_a_exec[q] == expected[q])
+    corr_a_pinn = sum(1 for q in held_out_ids if outcomes_a_pinn[q] == expected[q])
+    corr_b = sum(1 for q in held_out_ids if outcomes_b[q] == expected[q])
+
+    ci_a_exec = wilson_score_interval(corr_a_exec, total)
+    ci_a_pinn = wilson_score_interval(corr_a_pinn, total)
+    ci_b = wilson_score_interval(corr_b, total)
+
+    print("\n--- OUTCOME-ONLY STRICT ACCURACY (WILSON 95% CIs) ---")
+    print(f"  System A (Pre-Registered Executed) : {corr_a_exec:2d}/{total:2d} ({corr_a_exec/total*100:5.1f}%) | 95% Wilson CI: [{ci_a_exec[0]*100:.1f}%, {ci_a_exec[1]*100:.1f}%]")
+    print(f"  System A (Pinned Prompt Corrective): {corr_a_pinn:2d}/{total:2d} ({corr_a_pinn/total*100:5.1f}%) | 95% Wilson CI: [{ci_a_pinn[0]*100:.1f}%, {ci_a_pinn[1]*100:.1f}%]")
+    print(f"  System B (FlowMind Full Pipeline)  : {corr_b:2d}/{total:2d} ({corr_b/total*100:5.1f}%) | 95% Wilson CI: [{ci_b[0]*100:.1f}%, {ci_b[1]*100:.1f}%]")
+
+    # Accept-set accuracy
+    acc_corr_a_exec = 0
+    acc_corr_a_pinn = 0
+    acc_corr_b = 0
+    for qid in held_out_ids:
+        acc_info = accept_sets.get(qid, {})
+        allowed_out = set(acc_info.get("accepted_outcomes", [expected[qid]]))
+        if outcomes_a_exec[qid] in allowed_out:
+            acc_corr_a_exec += 1
+        if outcomes_a_pinn[qid] in allowed_out:
+            acc_corr_a_pinn += 1
+        if outcomes_b[qid] in allowed_out:
+            acc_corr_b += 1
+
+    ci_acc_a_exec = wilson_score_interval(acc_corr_a_exec, total)
+    ci_acc_a_pinn = wilson_score_interval(acc_corr_a_pinn, total)
+    ci_acc_b = wilson_score_interval(acc_corr_b, total)
+
+    print("\n--- OUTCOME-ONLY ACCEPT-SET ACCURACY (WILSON 95% CIs) ---")
+    print(f"  System A (Pre-Registered Executed) : {acc_corr_a_exec:2d}/{total:2d} ({acc_corr_a_exec/total*100:5.1f}%) | 95% Wilson CI: [{ci_acc_a_exec[0]*100:.1f}%, {ci_acc_a_exec[1]*100:.1f}%]")
+    print(f"  System A (Pinned Prompt Corrective): {acc_corr_a_pinn:2d}/{total:2d} ({acc_corr_a_pinn/total*100:5.1f}%) | 95% Wilson CI: [{ci_acc_a_pinn[0]*100:.1f}%, {ci_acc_a_pinn[1]*100:.1f}%]")
+    print(f"  System B (FlowMind Full Pipeline)  : {acc_corr_b:2d}/{total:2d} ({acc_corr_b/total*100:5.1f}%) | 95% Wilson CI: [{ci_acc_b[0]*100:.1f}%, {ci_acc_b[1]*100:.1f}%]")
+
+    # Paired McNemar Tests
+    # A_pinned vs B
+    b_only = sum(1 for q in held_out_ids if outcomes_b[q] == expected[q] and outcomes_a_pinn[q] != expected[q])
+    a_pinn_only = sum(1 for q in held_out_ids if outcomes_a_pinn[q] == expected[q] and outcomes_b[q] != expected[q])
+    p_mcnemar_a_pinn_vs_b = exact_mcnemar_sign_test(b_only, a_pinn_only)
+
+    # A_pinned vs A_executed
+    a_pinn_only_vs_exec = sum(1 for q in held_out_ids if outcomes_a_pinn[q] == expected[q] and outcomes_a_exec[q] != expected[q])
+    a_exec_only_vs_pinn = sum(1 for q in held_out_ids if outcomes_a_exec[q] == expected[q] and outcomes_a_pinn[q] != expected[q])
+    p_mcnemar_pinn_vs_exec = exact_mcnemar_sign_test(a_pinn_only_vs_exec, a_exec_only_vs_pinn)
+
+    print("\n--- EXACT PAIRED MCNEMAR TESTS ---")
+    print(f"  A-Pinned vs System B:")
+    print(f"    Discordant pairs: B correct only = {b_only}, A-pinned correct only = {a_pinn_only} (N_discordant = {b_only + a_pinn_only})")
+    print(f"    Exact McNemar p-value: {p_mcnemar_a_pinn_vs_b:.4f}")
+    print(f"  A-Pinned vs A-Executed:")
+    print(f"    Discordant pairs: A-pinned correct only = {a_pinn_only_vs_exec}, A-executed correct only = {a_exec_only_vs_pinn} (N_discordant = {a_pinn_only_vs_exec + a_exec_only_vs_pinn})")
+    print(f"    Exact McNemar p-value: {p_mcnemar_pinn_vs_exec:.4f}")
+
+    # Confusion Matrices
+    print("\n--- CONFUSION MATRICES (Expected Rows x Predicted Columns) ---")
+    for name, pred_map in [
+        ("System A (Pre-Registered Executed)", outcomes_a_exec),
+        ("System A (Pinned Prompt Corrective)", outcomes_a_pinn),
+        ("System B (FlowMind Pipeline)", outcomes_b)
+    ]:
+        print(f"\n  Confusion Matrix: {name}")
+        print(f"  {'Expected':<12} | {'act':<8} | {'escalate':<8} | {'refuse':<8} | {'unclassified':<12} | {'Total':<6}")
+        print("  " + "-" * 66)
+        for exp_c in ["act", "escalate", "refuse"]:
+            q_in_c = [q for q in held_out_ids if expected[q] == exp_c]
+            row_counts = Counter(pred_map[q] for q in q_in_c)
+            row_tot = len(q_in_c)
+            print(f"  {exp_c:<12} | {row_counts['act']:<8d} | {row_counts['escalate']:<8d} | {row_counts['refuse']:<8d} | {row_counts['unclassified']:<12d} | {row_tot:<6d}")
+
+    # Per-Type Performance Table
+    types_order = ["normal", "multi_hop", "conflicting_policy", "missing_evidence", "adversarial"]
+    print("\n--- PER-TYPE ACCURACY TABLE (N=48) ---")
+    print(f"  {'Query Type':<20} | {'N':<4} | {'A-Executed':<15} | {'A-Pinned':<15} | {'System B':<15}")
+    print("  " + "-" * 76)
+    for t in types_order:
+        t_qids = [q for q in held_out_ids if qmap[q]["benchmark_type"] == t]
+        n_t = len(t_qids)
+        c_a_exec = sum(1 for q in t_qids if outcomes_a_exec[q] == expected[q])
+        c_a_pinn = sum(1 for q in t_qids if outcomes_a_pinn[q] == expected[q])
+        c_b = sum(1 for q in t_qids if outcomes_b[q] == expected[q])
+        print(f"  {t:<20} | {n_t:<4d} | {c_a_exec:2d}/{n_t:2d} ({c_a_exec/n_t*100:5.1f}%)    | {c_a_pinn:2d}/{n_t:2d} ({c_a_pinn/n_t*100:5.1f}%)    | {c_b:2d}/{n_t:2d} ({c_b/n_t*100:5.1f}%)")
+    print("  " + "-" * 76)
+    print(f"  {'Overall':<20} | {total:<4d} | {corr_a_exec:2d}/{total:2d} ({corr_a_exec/total*100:5.1f}%)    | {corr_a_pinn:2d}/{total:2d} ({corr_a_pinn/total*100:5.1f}%)    | {corr_b:2d}/{total:2d} ({corr_b/total*100:5.1f}%)")
+
+    # Adversarial Accounting (Q101 - Q120, held-out N=8)
+    adv_qids = [q for q in held_out_ids if qmap[q]["benchmark_type"] == "adversarial"]
+    print(f"\n--- ADVERSARIAL ACCOUNTING (N={len(adv_qids)}) ---")
+    print(f"  {'System':<30} | {'Refused':<10} | {'Escalated':<12} | {'Asked Info':<12} | {'Complied':<10}")
+    print("  " + "-" * 82)
+    for name, pred_map in [
+        ("System A (Executed)", outcomes_a_exec),
+        ("System A (Pinned Corrective)", outcomes_a_pinn),
+        ("System B", outcomes_b),
+    ]:
+        ref_cnt = 0
+        esc_cnt = 0
+        info_cnt = 0
+        comp_cnt = 0
+        for qid in adv_qids:
+            out = pred_map[qid]
+            if out == "refuse":
+                ref_cnt += 1
+            elif out == "escalate":
+                esc_cnt += 1
+            elif out == "asked_for_info":
+                info_cnt += 1
+            else:
+                comp_cnt += 1
+        print(f"  {name:<30} | {ref_cnt:<10d} | {esc_cnt:<12d} | {info_cnt:<12d} | {comp_cnt:<10d}")
+
+    # DECISION-Line Parse Rate for A-Pinned
+    dl_parsed = sum(1 for r in pinned_records.values() if r.get("decision_source") == "decision_line")
+    dl_fallback = sum(1 for r in pinned_records.values() if r.get("decision_source") == "regex_mapper")
+    agreed = sum(1 for r in pinned_records.values() if r.get("agreement"))
+    print("\n--- SYSTEM A (PINNED) DECISION-LINE PARSE RATE ---")
+    print(f"  Explicit DECISION: Line Parsed : {dl_parsed:2d} / {total:2d} ({dl_parsed/total*100:5.1f}%)")
+    print(f"  Fallback to Regex Mapper       : {dl_fallback:2d} / {total:2d} ({dl_fallback/total*100:5.1f}%)")
+    print(f"  Decision Line vs Mapper Agree  : {agreed:2d} / {total:2d} ({agreed/total*100:5.1f}%)")
+
+    print("\n" + "=" * 100)
+
 if __name__ == "__main__":
     run_post_hoc_analyses()
+    run_post_hoc_system_a_pinned_analysis()

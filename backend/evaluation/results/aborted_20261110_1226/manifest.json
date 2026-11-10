@@ -1,0 +1,8 @@
+{
+  "timestamp_utc": "2026-11-10T12:26:10+05:30",
+  "reason": "Aborted initial corrective run task-17043 because temperature was set to 0.0 instead of 0.3 matching eval_config.yaml.",
+  "queries_processed_before_abort": ["Q026", "Q027", "Q028"],
+  "checkpoint_purged": true,
+  "final_run_file_created": false,
+  "aggregation_status": "NONE_FEED_AGGREGATION"
+}
