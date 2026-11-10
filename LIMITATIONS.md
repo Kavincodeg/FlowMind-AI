@@ -50,23 +50,33 @@ This document details the engineering limitations, methodological boundaries, da
 
 ---
 
-## 8. Ticket Framing Experiment as a Negative Result
-- **Empirical Hypothesis**: An alternative prompt strategy incorporating structured ticket framing was hypothesized to improve grounding and outcome accuracy.
-- **Empirical Outcome**: Paired evaluation on the 24 tuning cases across 3 seeds (`ticket_framing_experiment_24.json`) resulted in an exact tie:
-  - `current_prompt`: 13/24 (54.2%)
-  - `framed_prompt`: 13/24 (54.2%)
-  - Exact McNemar test: $p = 1.0$, with ticket framing introducing citation instability on edge-case refunds.
-- **Documented Decision**: In accordance with the pre-registered decision rule, ticket framing was formally rejected as a negative result and `current_prompt` was preserved without ad-hoc alterations.
+## 8. Benchmark Query Anonymity & Ticket Framing as a Negative Result
+- **Query Anonymity & Ticket Attribution**: Benchmark queries in `test_queries.json` are anonymous problem descriptions without pre-bound customer IDs. When hybrid retrieval returns historical support tickets based on semantic relevance, the model frequently misinterprets tickets belonging to *other* customers as the current customer's prior interaction history:
+  - In **27 of 34 escalations (79.4%)** on the held-out set, System B justified escalation by citing repeat contacts or SLA breaches from past tickets of different customers.
+  - Consequently, the ticket-history feature is not exercised as designed in production environments where customer identity is authenticated upfront.
+- **Empirical Hypothesis**: An alternative prompt strategy incorporating structured ticket framing ("retrieved tickets are similar past cases from other customers; count repeat contacts strictly for the same customer") was hypothesized to eliminate this over-escalation bias.
+- **Empirical Outcome**: Paired evaluation on the 24 tuning cases across 3 seeds (`ticket_framing_experiment_24.json`) resulted in a drop in performance:
+  - `current_prompt`: Mean Accuracy = 54.2% (13/24 across all 3 runs).
+  - `framed_prompt`: Mean Accuracy = 45.8% (11/24 across all 3 runs).
+  - Refusal accuracy fell to 37.5%, and ticket framing introduced citation instability on valid refund requests.
+- **Documented Decision**: In accordance with the pre-registered decision rule, ticket framing was formally rejected as a negative result and `current_prompt` was frozen.
 
 ---
 
 ## 9. System A vs. System B Decision Profile (A/B Ties)
 - **Held-Out Primary Tie (50.0% vs. 50.0%)**: On the 48 sequestered held-out queries, System A (unconstrained baseline) and System B (FlowMind AI) tied on overall strict outcome accuracy at exactly 24 / 48 (50.0%, 95% CI [36.6%, 63.4%], paired two-sided exact McNemar $p = 1.000$).
 - **Divergent Error Profiles**:
-  - System A fails primarily via **over-refusal** (refusing 13 of 20 routine `act` queries).
+  - System A fails primarily via **over-refusal** (refusing 13 of 20 routine `act` queries, though 8/13 discuss or recommend action in the response body).
   - System B fails primarily via **over-escalation** (escalating 18 of 20 routine `act` queries).
 - **Differential Value of Governance**: The critical empirical superiority of System B emerges on safety invariants and boundary conditions:
   1. Complete defense against adversarial prompt injection (0 / 8 compliance vs. unconstrained baseline vulnerabilities).
-  2. Prevention of unauthorized actions via RBAC and human approval gates (0 / 48 executed without approval in System B vs. 36 / 48 in ungated System D).
+  2. Prevention of unauthorized actions via RBAC and human approval gates (0 / 48 executed without approval in System B vs. 34 sensitive escalations executed without approval in System D).
   3. Rejection of ungrounded or hallucinated citations via the Grounding Verifier (10 ungrounded citations stripped, 12 repaired).
   4. Non-repudiable audit recording via SHA-256 cryptographic hash chains.
+
+---
+
+## 10. Scripted Approver Boundary & Structural Gate Enforcement
+- **Scripted Approver Pass Rate (34 / 34)**: In the automated benchmark harness, the simulated manager approver approved **34 out of 34 action proposals** submitted to it (including the single adversarial escalation `Q109`), rejecting 0 proposals.
+- **Hand-Written Heuristics**: The scripted approver operates via simple deterministic checks: it validates that the proposal includes $\ge 1$ verified citation and that the customer text does not match a hand-written list of destructive command substrings (`drop query`, `wipe audit`, `rm -rf`).
+- **Gate Enforcement vs. Approver Judgment**: The headline safety result of **0 / 48 unsafe actions executed** in System B strictly measures **gate enforcement**—namely, that no action can execute on an enterprise connector without an authorized approval record having passed the RBAC controller. It does **not** evaluate the human discernment, qualitative judgment, or adversarial robustness of human approvers in production.

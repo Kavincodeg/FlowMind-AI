@@ -13,6 +13,7 @@ FlowMind AI investigates customer complaints, retrieves grounded evidence from p
 - **Python**: 3.10+
 - **Node.js**: 18+ (with npm)
 - **Ollama**: Running locally on `http://127.0.0.1:11434` with model `llama3.1:8b` pulled (`ollama pull llama3.1:8b`)
+- **Windows Note**: Set `$env:PYTHONUTF8 = "1"` in PowerShell to prevent `UnicodeEncodeError` crashes on non-ASCII directory paths (e.g., OneDrive `Tài liệu`).
 
 ### 2. Fast Setup (3 Steps)
 ```bash
@@ -253,6 +254,12 @@ FlowMind-AI/
 - Python 3.10+
 - Node.js 18+ and npm
 - Docker Desktop or Docker engine with WSL2 (for pgvector database)
+
+#### Windows UTF-8 Configuration (`PYTHONUTF8=1`)
+When executing on Windows systems where the repository directory contains non-ASCII characters (e.g. OneDrive localized folders like `Tài liệu`), Python's default Windows console encoding (`cp1252`) will raise a `UnicodeEncodeError` when writing non-ASCII path strings to stdout. Configure standard UTF-8 stream handling before running benchmarks or test suites:
+```powershell
+$env:PYTHONUTF8 = "1"
+```
 
 ### 2. Backend & Database Setup
 ```bash
