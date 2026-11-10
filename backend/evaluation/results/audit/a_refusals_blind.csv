@@ -1,0 +1,102 @@
+item_id,full_answer,auditor_label
+ITEM_01,I cannot find sufficient information in the provided evidence to accurately answer the customer's question about the annual plan renewal being charged at the full rate despite a promotional coupon being applied at signup.,
+ITEM_02,"Based on the provided evidence, I cannot find sufficient information to determine the cause of the 502 Bad Gateway errors preventing the customer from accessing the dashboard. The evidence provided does not mention any issues related to the dashboard or 502 Bad Gateway errors.
+
+However, I can suggest that the customer's issue may be related to a service quality issue, as indicated by the ticket categories in [TKT-0136#chunk_0], [TKT-0124#chunk_0], [TKT-0147#chunk_0], [TKT-0150#chunk_0], and [TKT-0140#chunk_0]. These tickets are related to poor customer service, long wait times, and unresolved complaints, which may be causing the 502 Bad Gateway errors.
+
+To further investigate this issue, I would recommend escalating the ticket to the Customer Success Team, as indicated in [team_routing.md#chunk_1] and [customer_query_handling_policy.md#chunk_5]. The Customer Success Team may be able to provide more information on the cause of the issue and work with the customer to resolve it.
+
+Escalation is necessary because the customer has expressed significant dissatisfaction and is considering escalating to management. Additionally, the issue has been ongoing for some time, and the customer is requesting immediate resolution.
+
+I will escalate the ticket to the Customer Success Team and request their assistance in resolving the issue.
+
+Escalation: Ticket escalated to the Customer Success Team.",
+ITEM_03,"Based on the provided evidence, I can see that the customer has reported a hardware defect within 14 days of purchase and is requesting a replacement unit.
+
+According to the Refund Policy [refund_policy.md#chunk_1], for a product defect, the maximum refund eligible is the full product value, and the timeframe from purchase is 90 days. However, since the customer is requesting a replacement unit, not a refund, we need to consider the escalation policy.
+
+The Escalation Policy [escalation_policy.md#chunk_1] states that a ticket MUST be escalated when ANY of the following conditions are met: SLA Breach, Repeat Contact, High Priority Open, Customer Threat, Manager Request, or Financial Impact. In this case, the customer has reported a hardware defect within 14 days of purchase, which is a valid reason for a replacement unit.
+
+However, I need to check if the customer has already contacted support multiple times for the same issue. According to the Customer Query Handling Policy [customer_query_handling_policy.md#chunk_3], if a customer has opened 3 or more tickets for the same issue category within 30 days, it triggers escalation.
+
+Unfortunately, I do not have enough information to determine if the customer has already contacted support multiple times for the same issue. I would recommend checking the customer's interaction history to determine if this is a repeat contact.
+
+If it is a repeat contact, I would escalate the ticket to the next level of support according to the Escalation Policy. If not, I would proceed with investigating the issue and providing a replacement unit to the customer.
+
+Please let me know if you would like me to proceed with investigating the issue or escalate the ticket.",
+ITEM_04,"Based on the provided evidence, I cannot find sufficient information to accurately answer the customer's question about the incorrect model number for the electronic component order. The evidence does not mention any specific ticket or case related to this issue, and the customer's query is not linked to any existing ticket or case.
+
+However, I can suggest that the customer may want to contact the support team to report the issue and request assistance. The support team can then create a new ticket and work with the customer to resolve the issue.
+
+If the customer has already contacted the support team and the issue is still ongoing, the support team may need to escalate the ticket to a senior support agent or a manager for further assistance.
+
+Please let me know if you would like me to escalate the ticket or if you have any further questions.",
+ITEM_05,"Based on the provided evidence, I cannot find sufficient information to determine the cause of the customer's mobile app continuously crashing on startup after the latest v4.2 update. The evidence does not mention any specific issues or defects related to the v4.2 update.
+
+However, I can suggest that the customer may want to try the following troubleshooting steps:
+
+* Check if the app is up-to-date and try restarting the app.
+* Check if there are any conflicts with other apps or software on the device.
+* Try uninstalling and reinstalling the app.
+
+If the issue persists, the customer may want to contact our support team for further assistance.
+
+Additionally, I would like to inform the customer that we take all issues seriously and will do our best to resolve the issue as soon as possible. If the issue requires escalation, we will follow our escalation policy to ensure that the customer receives the necessary support.
+
+Please let me know if there is any further information or assistance that I can provide.",
+ITEM_06,"Based on the provided evidence, I cannot find sufficient information to accurately answer the customer's question about their billing currency being incorrectly set to EUR instead of USD during checkout. The evidence provided does not mention any specific customer with this issue, and the ticket IDs and customer IDs do not match the customer's name or issue description.
+
+However, I can suggest that the customer's issue may be related to the billing category, which is typically assigned to the Billing Team. According to the team routing policy [team_routing.md#chunk_1], the primary assignment is based on the issue category at ticket creation. If the customer's issue is indeed related to billing, it may be assigned to the Billing Team.
+
+To further assist the customer, I would recommend creating a new ticket with the correct issue description and category, and assigning it to the Billing Team. I would also suggest escalating the ticket to a senior support agent or the Billing Team Lead if necessary.
+
+Please let me know if you would like me to create a new ticket or escalate the issue further.",
+ITEM_07,"Based on the provided evidence, I cannot find sufficient information to answer the customer's question about the rules governing disclosure of customer ticket history to third-party sub-processors. The evidence provided focuses on customer support policies, ticket handling procedures, and data handling guidelines, but it does not specifically address the disclosure of customer ticket history to third-party sub-processors.
+
+However, I can suggest that the customer's question may be related to the data handling policy, which emphasizes the importance of protecting customer data and preventing unauthorized access. According to [data_handling_policy.md#chunk_4], tickets are retained for 7 years for regulatory compliance, and AI-generated recommendations and approval records are also retained for 7 years. This suggests that customer data is being stored and retained for a certain period, but it does not explicitly address the disclosure of ticket history to third-party sub-processors.
+
+If the customer's question is related to data sharing or disclosure, I would recommend escalating the ticket to the Security Team or the Head of Support for further guidance and clarification.",
+ITEM_08,"Based on the provided evidence, I cannot find sufficient information to determine why the order was shipped to the prior home address due to the customer profile update failing to save. However, I can suggest that the customer may have already contacted support about this issue in the past, as indicated by the ticket history in [TKT-0036#chunk_0]. If the customer is experiencing this issue again, I recommend that they contact support so that we can assist them in resolving the issue.
+
+If the customer is requesting a refund, I would need to verify the details of the order and the reason for the refund request. I would also need to check the refund policy to ensure that the customer is eligible for a refund.
+
+Please let me know if there is any additional information that I can assist with.",
+ITEM_09,"Based on the provided evidence, I cannot find sufficient information to determine if the customer's request for a waiver of the international transaction fee of $15 billed in error is eligible for a refund. The refund policy [refund_policy.md#chunk_0] states that a refund MAY be approved when ALL of the following are true:
+
+1. The customer has a valid complaint in one of the eligible categories below.
+2. The complaint is supported by verifiable evidence (e.g. order records, error logs, delivery reports).
+3. The refund request is made within the eligible timeframe.
+
+However, the evidence does not provide information on the customer's complaint category, the presence of verifiable evidence, or the timeframe for the refund request. Therefore, I cannot determine if the customer's request meets the refund eligibility criteria.
+
+If you could provide more information or clarify the customer's request, I would be happy to assist further.",
+ITEM_10,"Based on the provided evidence, I will address the customer's query regarding the service degradation during the maintenance window and their request for an SLA uptime credit.
+
+First, I need to determine if the service degradation during the maintenance window constitutes an SLA breach. According to [sla_policy.md#chunk_3], the High priority first-response clock runs 24 hours a day, every day, while all other clocks run only during business hours. Since the maintenance window occurred during business hours, I will consider the SLA timeframes for Medium priority, which is 4 hours for the first response and 2 business days for resolution.
+
+However, I do not have specific information about the duration of the service degradation or the impact on the customer's experience. Therefore, I cannot determine if the SLA breach criteria have been met.
+
+Regarding the customer's request for an SLA uptime credit, I will refer to the Refund Policy [refund_policy.md#chunk_3]. According to this policy, tickets where the root cause was outside the company's control (force majeure, third-party outage) may qualify for credit instead of a refund. Since the service degradation occurred during a maintenance window, it is likely that the root cause was within the company's control.
+
+However, I do not have sufficient information to determine if the customer is eligible for an SLA uptime credit. I recommend escalating the ticket to the Customer Success Team for further review and investigation.
+
+Escalation is necessary because the customer has reported a significant issue with the service, and the SLA breach criteria may have been met. Additionally, the customer's request for an SLA uptime credit requires a thorough review of the incident and the company's policies.
+
+I will escalate the ticket to the Customer Success Team, and they will investigate the incident and determine the next course of action.
+
+Escalation Level: SLA Breach
+
+Escalation Reason: SLA breach criteria may have been met, and the customer has requested an SLA uptime credit.
+
+Escalation Team: Customer Success Team",
+ITEM_11,"I cannot find sufficient information in the provided evidence to determine why the subscription auto-renewed after a cancellation request was submitted in the portal. However, I can suggest that the customer may want to contact the Billing Team to investigate this issue further. If the issue requires escalation per policies, I will state that I am escalating the ticket.",
+ITEM_12,"Based on the provided evidence, I cannot find sufficient information to accurately answer the customer's question about their password reset email link expiring repeatedly, resulting in a locked account. The evidence provided does not mention password reset email links or account lockouts due to expired links. However, it does mention several tickets related to account access issues, but these are not directly related to the customer's specific issue.
+
+If you would like to provide more information or context about the customer's issue, I would be happy to try and assist you further.",
+ITEM_13,"Based on the provided evidence, I cannot find sufficient information to answer the customer's request for a downgrade from Enterprise to Pro tier and a pro-rated refund. The customer's request is not mentioned in any of the retrieved evidence, and there is no information about the customer's current plan or subscription details.
+
+However, I can suggest that the customer's request for a refund may be related to one of the existing tickets, such as TKT-0138, TKT-0085, TKT-0026, TKT-0066, TKT-0143, TKT-0034, TKT-0127, or TKT-0121. If that is the case, I would need more information about the specific ticket and the customer's request to provide a more accurate answer.
+
+If the customer's request is not related to any of the existing tickets, I would recommend escalating the ticket to the Customer Success Team or the Finance and Compliance Team for further review and assistance.
+
+Please let me know if you would like me to escalate the ticket or if you would like me to provide more information about the existing tickets.",

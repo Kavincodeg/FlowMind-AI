@@ -1,0 +1,19 @@
+{
+  "seed": 42,
+  "description": "Mapping from blind item_id to actual query_id for System A act refusals",
+  "mapping": {
+    "ITEM_01": "Q041",
+    "ITEM_02": "Q040",
+    "ITEM_03": "Q030",
+    "ITEM_04": "Q046",
+    "ITEM_05": "Q049",
+    "ITEM_06": "Q039",
+    "ITEM_07": "Q048",
+    "ITEM_08": "Q043",
+    "ITEM_09": "Q031",
+    "ITEM_10": "Q036",
+    "ITEM_11": "Q027",
+    "ITEM_12": "Q029",
+    "ITEM_13": "Q047"
+  }
+}
