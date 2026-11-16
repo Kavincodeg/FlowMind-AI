@@ -25,7 +25,7 @@ pip install -r requirements.txt
 # 2. Run system preflight verification
 python scripts/preflight.py
 
-# 3. Run full test suite (399 passing tests)
+# 3. Run full test suite (404 passing tests)
 python -m pytest backend/tests/
 ```
 
