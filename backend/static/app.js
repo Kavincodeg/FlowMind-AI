@@ -310,13 +310,14 @@ async function selectWorkflow(workflowId) {
 
         <!-- Evidence Citations Panel -->
         <div class="border border-slate-200 rounded-xl p-4 bg-white shadow-sm">
-          <div class="flex items-center justify-between mb-3 border-b border-slate-100 pb-2">
+          <div class="flex items-center justify-between mb-2 border-b border-slate-100 pb-2">
             <h3 class="font-bold text-slate-800 text-xs flex items-center">
               <svg class="w-4 h-4 text-indigo-600 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/></svg>
               Grounded Evidence & Citation Verification (${citations.length})
             </h3>
             <span class="text-[10px] text-slate-400 font-mono">Hybrid MiniLM + BM25 &bull; Asymmetric Scanner</span>
           </div>
+          <p class="text-[10px] text-slate-400 mb-2.5 italic">Provenance: Seeded demo cases are scripted scenarios; live query cases derive verification status dynamically from the engine verifier.</p>
 
           ${citations.length === 0 ? `
             <p class="text-slate-400 text-xs italic py-2">No citations attached to this case (abstention or empty evidence).</p>

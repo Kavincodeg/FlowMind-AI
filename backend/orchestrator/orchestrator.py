@@ -629,6 +629,9 @@ class WorkflowOrchestrator:
             execution_record=execution_record,
             chain_events=chain_events,
         )
+        existing_rec = self.audit_service.get_audit(instance.workflow_id)
+        if existing_rec and getattr(existing_rec, "terminal_state", None) == "PENDING_APPROVAL":
+            is_retry = True
         self.audit_service.record_audit(audit_record, is_retry=is_retry)
 
 

@@ -70,22 +70,26 @@ All views are part of the single-page zero-build, zero-CDN governance console in
   - **Quoted Snippet**: Exact verbatim excerpt verified from context.
   - **Retrieved Chunk Text**: Monospace container displaying full retrieved chunk content.
   - **Policy Relevance**: Contextual explanation linking the chunk to the decision.
+- **Citation Provenance**:
+  - **Seeded Demo Cases (`DEMO-CASE-001`, `DEMO-CASE-002`)**: Scripted scenarios pre-seeded in `scripts/demo_seed.py` for deterministic inspection.
+  - **Live Query Cases**: `verification_status` (`verified`, `repaired`, `stripped`) is computed dynamically by the `ReasoningEngine` citation verifier (`backend/reasoning/engine.py: _verify_and_clean_citations`) during live case analysis.
 
 ### Screenshot 4: RBAC Block (`Human Governance Decision` Gate)
 - **Location**: Right column section (`#governanceDecisionPanel`), visible when a case in `PENDING_APPROVAL` is selected.
-- **Header Elements**: Dynamic actor display (`#approverRoleDisplay`, e.g. `Actor: Elena Rostova (support_agent)`).
+- **Header Elements**: Dynamic actor display (`#approverRoleDisplay`, e.g. `Actor: Marcus Vance (team_lead)`).
 - **Exact Steps to Trigger the 403 RBAC Block**:
   1. In the top-right header, locate the **Active Persona** selector (`#personaSelector`).
-  2. Select **Elena Rostova (Support Agent)** (`value="flowmind-agent-token-001"`).
-  3. Select `DEMO-CASE-002` in the queue.
+  2. Select **Marcus Vance (Team Lead - L1)** (`value="flowmind-lead-token-002"`) or **Elena Rostova (Support Agent)** (`value="flowmind-agent-token-001"`).
+  3. Select `DEMO-CASE-002` in the queue (proposed action: `ISSUE_REFUND_RECOMMENDATION` for $300.00).
   4. In `#governanceDecisionPanel`, click the green **Approve Action** button (`submitDecision('APPROVE')`).
-  5. The client dispatches `POST /api/workflow/DEMO-CASE-002/decision` with header `Authorization: Bearer flowmind-agent-token-001`.
-  6. The server rejects the request with **HTTP 403 Forbidden** (`RBACPermissionDeniedError`).
+  5. The client dispatches `POST /api/workflow/DEMO-CASE-002/decision` with the actor's bearer token.
+  6. The server rejects the request with **HTTP 403 Forbidden** (`RBAC_PERMISSION_DENIED`).
   7. **Visual Indicator**: The red `#rbacErrorBanner` is revealed:
      - **Title (`#rbacErrorTitle`)**: `Access Denied: RBAC_PERMISSION_DENIED`
-     - **Message (`#rbacErrorMessage`)**: `User role 'support_agent' is not authorized to approve action 'ISSUE_REFUND_RECOMMENDATION' (requires one of: ['team_manager', 'finance_reviewer', 'vp_finance']).`
+     - **Message for Team Lead (`#rbacErrorMessage`)**: `A $300 refund needs a Team Manager, Department Head, Executive, Finance Reviewer or VP Finance. You are a Team Lead (limit $200).`
+     - **Message for Support Agent (`#rbacErrorMessage`)**: `User role 'support_agent' is not authorized to approve action 'ISSUE_REFUND_RECOMMENDATION' (requires one of: ['team_manager', 'department_head', 'executive', 'finance_reviewer', 'vp_finance']).`
 - **Authorized Approval Step**:
-  1. In `#personaSelector`, switch the persona to **David Kim (Department Head - L3)** or Team Manager.
+  1. In `#personaSelector`, switch the persona to **David Kim (Department Head - L3)** (`value="flowmind-head-token-004"`).
   2. Click **Approve Action**.
   3. The request succeeds (`HTTP 200 OK`), case status transitions to `COMPLETED`, and the approval panel closes.
 
@@ -125,7 +129,26 @@ curl -X GET "http://127.0.0.1:8000/api/workflow/DEMO-CASE-002" \
   -H "Authorization: Bearer flowmind-lead-token-002"
 ```
 
-### 3. Test RBAC Permission Block (Support Agent Denied on $300 Refund)
+### 3a. Test RBAC Permission Block (Team Lead Denied on $300 Refund)
+```bash
+curl -X POST "http://127.0.0.1:8000/api/workflow/DEMO-CASE-002/decision" \
+  -H "Authorization: Bearer flowmind-lead-token-002" \
+  -H "Content-Type: application/json" \
+  -d '{"decision": "APPROVE", "comments": "Attempting approval as Team Lead"}'
+# Expected Output: HTTP 403 Forbidden
+# Response Body:
+# {
+#   "detail": {
+#     "error": "RBAC_PERMISSION_DENIED",
+#     "message": "A $300 refund needs a Team Manager, Department Head, Executive, Finance Reviewer or VP Finance. You are a Team Lead (limit $200).",
+#     "user_role": "team_lead",
+#     "action_type": "ISSUE_REFUND_RECOMMENDATION",
+#     "required_roles": ["team_manager", "department_head", "executive", "finance_reviewer", "vp_finance"]
+#   }
+# }
+```
+
+### 3b. Test RBAC Permission Block (Support Agent Denied on $300 Refund)
 ```bash
 curl -X POST "http://127.0.0.1:8000/api/workflow/DEMO-CASE-002/decision" \
   -H "Authorization: Bearer flowmind-agent-token-001" \
@@ -136,10 +159,10 @@ curl -X POST "http://127.0.0.1:8000/api/workflow/DEMO-CASE-002/decision" \
 # {
 #   "detail": {
 #     "error": "RBAC_PERMISSION_DENIED",
-#     "message": "User role 'support_agent' is not authorized to approve action 'ISSUE_REFUND_RECOMMENDATION' (requires one of: ['team_manager', 'finance_reviewer', 'vp_finance']).",
+#     "message": "User role 'support_agent' is not authorized to approve action 'ISSUE_REFUND_RECOMMENDATION' (requires one of: ['team_manager', 'department_head', 'executive', 'finance_reviewer', 'vp_finance']).",
 #     "user_role": "support_agent",
 #     "action_type": "ISSUE_REFUND_RECOMMENDATION",
-#     "required_roles": ["team_manager", "finance_reviewer", "vp_finance"]
+#     "required_roles": ["team_manager", "department_head", "executive", "finance_reviewer", "vp_finance"]
 #   }
 # }
 ```
