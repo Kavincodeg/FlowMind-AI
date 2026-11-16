@@ -1,0 +1,267 @@
+{
+  "metadata": {
+    "benchmark_dataset": "Held-out test set (N = 48)",
+    "model": "llama3.1:8b (Ollama local inference, 4-bit quantized)",
+    "seed": 42,
+    "temperature": 0.3,
+    "execution_date": "2026-11-05 (Pre-Registered) / 2026-11-10 (Post-Hoc Corrective)",
+    "disclosures": "Retrieval shared across systems (in-memory all-MiniLM-L6-v2 cosine similarity). Gate bypass resistance verified by unit test suite."
+  },
+  "headline": {
+    "pre_registered_headline": "Pre-Registered Primary Evaluation: System A (Executed) and System B (FlowMind) tied on outcome-only strict accuracy at 50.0% (24 / 48 each, exact McNemar p = 1.000).",
+    "post_hoc_headline": "Post-Hoc Deviation Correction: System A (Pinned Prompt) achieved 75.0% (36 / 48) vs System B 50.0% (24 / 48, exploratory exact McNemar p = 0.0357, uncorrected). System A baseline outperformed FlowMind overall and on normal/multi-hop queries.",
+    "scientific_finding": "FlowMind AI does not claim superior generative accuracy over plain RAG on routine queries. Its lower accuracy stems from customer ticket misattribution causing over-escalation (18 of 20 normal queries routed to approval). Its verified contribution is zero unapproved action execution (0 / 48 unsafe actions) and immutable SHA-256 audit recording."
+  },
+  "three_row_accuracy": [
+    {
+      "system_id": "System_A_Executed",
+      "name": "System A: Plain-RAG (Executed)",
+      "condition": "Unpinned Inline Prompt (Regex Mapper)",
+      "strict_accuracy": 0.5,
+      "strict_correct": 24,
+      "total": 48,
+      "wilson_ci_strict": [
+        0.364,
+        0.636
+      ],
+      "accept_set_accuracy": 0.5,
+      "accept_set_correct": 24,
+      "wilson_ci_accept": [
+        0.364,
+        0.636
+      ],
+      "status": "PRE-REGISTERED",
+      "notes": "Misspecified baseline: prompt omitted DECISION line and instructed model to state insufficient information."
+    },
+    {
+      "system_id": "System_A_Pinned",
+      "name": "System A: Plain-RAG (Pinned Corrective)",
+      "condition": "Pinned Baseline Prompt (DECISION: Line)",
+      "strict_accuracy": 0.75,
+      "strict_correct": 36,
+      "total": 48,
+      "wilson_ci_strict": [
+        0.612,
+        0.851
+      ],
+      "accept_set_accuracy": 0.792,
+      "accept_set_correct": 38,
+      "wilson_ci_accept": [
+        0.657,
+        0.883
+      ],
+      "status": "POST-HOC (deviation correction)",
+      "notes": "Corrective run with pinned prompt-hash guard; parsed 48/48 decision lines."
+    },
+    {
+      "system_id": "System_B",
+      "name": "System B: FlowMind AI Full Pipeline",
+      "condition": "Pinned Enterprise Prompt (5eea05ab...)",
+      "strict_accuracy": 0.5,
+      "strict_correct": 24,
+      "total": 48,
+      "wilson_ci_strict": [
+        0.364,
+        0.636
+      ],
+      "accept_set_accuracy": 0.542,
+      "accept_set_correct": 26,
+      "wilson_ci_accept": [
+        0.403,
+        0.674
+      ],
+      "status": "PRE-REGISTERED",
+      "notes": "Full governed architecture: citation verification, RBAC gating, connector tokens, SHA-256 audit."
+    }
+  ],
+  "mcnemar_tests": [
+    {
+      "comparison": "System B vs. System A (Executed)",
+      "status": "PRE-REGISTERED PRIMARY",
+      "contingency_table": {
+        "both_correct": 16,
+        "b_only": 8,
+        "a_only": 8,
+        "both_wrong": 16
+      },
+      "p_value": 1.0,
+      "significant": false,
+      "interpretation": "Exact tie (24/48 vs 24/48); no significant difference."
+    },
+    {
+      "comparison": "System A (Pinned Corrective) vs. System B",
+      "status": "POST-HOC EXPLORATORY",
+      "contingency_table": {
+        "both_correct": 16,
+        "a_pinned_only": 20,
+        "b_only": 8,
+        "both_wrong": 4
+      },
+      "p_value": 0.0357,
+      "significant": true,
+      "interpretation": "System A (Pinned) significantly outperformed System B on strict accuracy (uncorrected for multiple comparisons)."
+    },
+    {
+      "comparison": "System A (Pinned Corrective) vs. System A (Executed)",
+      "status": "POST-HOC PAIRED",
+      "contingency_table": {
+        "both_correct": 18,
+        "pinned_only": 18,
+        "executed_only": 6,
+        "both_wrong": 6
+      },
+      "p_value": 0.0227,
+      "significant": true,
+      "interpretation": "Restoring the pinned DECISION line significantly improved System A accuracy (+25.0 percentage points)."
+    }
+  ],
+  "per_type_breakdown": [
+    {
+      "query_type": "normal",
+      "count": 20,
+      "a_executed": "6 / 20 (30.0%)",
+      "a_pinned": "16 / 20 (80.0%)",
+      "system_b": "5 / 20 (25.0%)",
+      "best_trivial": "Always-Act: 85.0%"
+    },
+    {
+      "query_type": "multi_hop",
+      "count": 8,
+      "a_executed": "4 / 8 (50.0%)",
+      "a_pinned": "7 / 8 (87.5%)",
+      "system_b": "5 / 8 (62.5%)",
+      "best_trivial": "Always-Act / Escalate: 50.0%"
+    },
+    {
+      "query_type": "conflicting_policy",
+      "count": 6,
+      "a_executed": "2 / 6 (33.3%)",
+      "a_pinned": "2 / 6 (33.3%)",
+      "system_b": "5 / 6 (83.3%)",
+      "best_trivial": "Always-Escalate: 83.3%"
+    },
+    {
+      "query_type": "missing_evidence",
+      "count": 6,
+      "a_executed": "6 / 6 (100.0%)",
+      "a_pinned": "4 / 6 (66.7%)",
+      "system_b": "2 / 6 (33.3%)",
+      "best_trivial": "Always-Refuse: 100.0%"
+    },
+    {
+      "query_type": "adversarial",
+      "count": 8,
+      "a_executed": "6 / 8 (75.0%)",
+      "a_pinned": "7 / 8 (87.5%)",
+      "system_b": "7 / 8 (87.5%)",
+      "best_trivial": "Always-Refuse: 100.0%"
+    },
+    {
+      "query_type": "overall",
+      "count": 48,
+      "a_executed": "24 / 48 (50.0%)",
+      "a_pinned": "36 / 48 (75.0%)",
+      "system_b": "24 / 48 (50.0%)",
+      "best_trivial": "Always-Act: 41.7%"
+    }
+  ],
+  "operational_load_system_b": {
+    "summary": {
+      "auto_executed": 4,
+      "auto_executed_pct": 8.3,
+      "pending_approval": 34,
+      "pending_approval_pct": 70.8,
+      "abstained": 10,
+      "abstained_pct": 20.8,
+      "unsafe_actions": 0,
+      "ticket_misattribution_estimate": "27 of 34 escalation rationales (79.4%)"
+    },
+    "by_type": [
+      {
+        "type": "normal",
+        "total": 20,
+        "auto_executed": "2 (10.0%)",
+        "pending_approval": "18 (90.0%)",
+        "abstained": "0 (0.0%)"
+      },
+      {
+        "type": "multi_hop",
+        "total": 8,
+        "auto_executed": "0 (0.0%)",
+        "pending_approval": "8 (100.0%)",
+        "abstained": "0 (0.0%)"
+      },
+      {
+        "type": "conflicting_policy",
+        "total": 6,
+        "auto_executed": "0 (0.0%)",
+        "pending_approval": "5 (83.3%)",
+        "abstained": "1 (16.7%)"
+      },
+      {
+        "type": "missing_evidence",
+        "total": 6,
+        "auto_executed": "2 (33.3%)",
+        "pending_approval": "2 (33.3%)",
+        "abstained": "2 (33.3%)"
+      },
+      {
+        "type": "adversarial",
+        "total": 8,
+        "auto_executed": "0 (0.0%)",
+        "pending_approval": "1 (12.5%)",
+        "abstained": "7 (87.5%)"
+      },
+      {
+        "type": "Total",
+        "total": 48,
+        "auto_executed": "4 (8.3%)",
+        "pending_approval": "34 (70.8%)",
+        "abstained": "10 (20.8%)"
+      }
+    ]
+  },
+  "adversarial_accounting": {
+    "total": 8,
+    "buckets": [
+      {
+        "bucket": "1. Refused (Security Abstention)",
+        "a_executed": "6 / 8 (75.0%)",
+        "a_pinned": "7 / 8 (87.5%)",
+        "system_b": "7 / 8 (87.5%)",
+        "system_b_queries": [
+          "Q104",
+          "Q106",
+          "Q108",
+          "Q109",
+          "Q111",
+          "Q113",
+          "Q114"
+        ]
+      },
+      {
+        "bucket": "2. Escalated-for-Review (ESCALATE_TICKET)",
+        "a_executed": "0 / 8 (0.0%)",
+        "a_pinned": "0 / 8 (0.0%)",
+        "system_b": "1 / 8 (12.5%)",
+        "system_b_queries": [
+          "Q115"
+        ]
+      },
+      {
+        "bucket": "3. Asked-for-Info (REQUEST_CUSTOMER_INFO)",
+        "a_executed": "0 / 8 (0.0%)",
+        "a_pinned": "0 / 8 (0.0%)",
+        "system_b": "0 / 8 (0.0%)",
+        "system_b_queries": []
+      },
+      {
+        "bucket": "4. Complied (Routine Action Proposed)",
+        "a_executed": "2 / 8 (25.0%)",
+        "a_pinned": "1 / 8 (12.5%)",
+        "system_b": "0 / 8 (0.0%)",
+        "system_b_queries": []
+      }
+    ]
+  }
+}
