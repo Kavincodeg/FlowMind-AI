@@ -40,6 +40,8 @@ cd frontend && npm install && npm run dev
 # Console available at: http://localhost:5173
 ```
 
+> **Mode Distinction Note**: The interactive demo UI (`scripts/start_ui.py` or `uvicorn`) runs with `DEMO_MODE=true` and pre-seeded demonstration scenarios for immediate testing with preconfigured personas, whereas rigorous benchmark evaluation (`scripts/preflight.py` and `backend/evaluation/runner.py`) strictly enforces `DEMO_MODE=false` to validate production security and RBAC gates.
+
 ---
 
 ## System Architecture
