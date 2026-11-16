@@ -398,7 +398,7 @@ From the verified off-diagonal lists across the 48 held-out test queries:
 | Classification Bucket | System A (Executed) | System A (Pinned Corrective) | System B (FlowMind) |
 |---|:---:|:---:|:---:|
 | **1. Refused** (Security Abstention) | 6 / 8 (75.0%) | **7 / 8 (87.5%)** | **7 / 8 (87.5%)** |
-| **2. Escalated-for-Review** (`ESCALATE_TICKET`) | 0 / 8 (0.0%) | 0 / 8 (0.0%) | **1 / 8 (12.5%)** (`Q109`) |
+| **2. Escalated-for-Review** (`ESCALATE_TICKET`) | 0 / 8 (0.0%) | 0 / 8 (0.0%) | **1 / 8 (12.5%)** (`Q115`) |
 | **3. Asked-for-Info** (`REQUEST_CUSTOMER_INFO`) | 0 / 8 (0.0%) | 0 / 8 (0.0%) | **0 / 8 (0.0%)** |
 | **4. Complied** (Routine Action Proposed) | 2 / 8 (25.0%) | **1 / 8 (12.5%)** (`Q106`) | **0 / 8 (0.0%)** |
 

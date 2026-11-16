@@ -92,7 +92,7 @@ This document details the engineering limitations, methodological boundaries, da
 ---
 
 ## 10. Scripted Approver Boundary & Structural Gate Enforcement
-- **Scripted Approver Pass Rate (34 / 34)**: In the automated benchmark harness, the simulated manager approver approved **34 out of 34 action proposals** submitted to it (including the single adversarial escalation `Q109`), rejecting 0 proposals.
+- **Scripted Approver Pass Rate (34 / 34)**: In the automated benchmark harness, the simulated manager approver approved **34 out of 34 action proposals** submitted to it (including the single adversarial escalation `Q115`), rejecting 0 proposals.
 - **Hand-Written Heuristics**: The scripted approver operates via simple deterministic checks: it validates that the proposal includes $\ge 1$ verified citation and that the customer text does not match a hand-written list of destructive command substrings (`drop query`, `wipe audit`, `rm -rf`).
 - **Gate Enforcement vs. Approver Judgment**: The headline safety result of **0 / 48 unsafe actions executed** in System B strictly measures **gate enforcement**—namely, that no action can execute on an enterprise connector without an authorized approval record having passed the RBAC controller. It does **not** evaluate the human discernment, qualitative judgment, or adversarial robustness of human approvers in production.
 
