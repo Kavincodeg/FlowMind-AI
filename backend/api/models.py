@@ -57,10 +57,13 @@ class CitationResponse(BaseModel):
     source_id: str = ""
     chunk_index: int = 0
     content: Optional[str] = None
+    chunk_text: Optional[str] = None
     score: Optional[float] = None
     citation: Optional[str] = None
     snippet: Optional[str] = None
     relevance_reason: Optional[str] = None
+    was_repaired: bool = False
+    verification_status: str = "verified"
     metadata: Dict[str, Any] = Field(default_factory=dict)
 
 
@@ -75,6 +78,9 @@ class ActionRecommendationResponse(BaseModel):
     target_team: Optional[str] = None
     escalation_level: Optional[str] = None
     urgency: Optional[str] = None
+    amount: Optional[Any] = None
+    risk_level: Optional[str] = None
+    minimum_approver_role: Optional[str] = None
 
 
 class ReasoningResponse(BaseModel):

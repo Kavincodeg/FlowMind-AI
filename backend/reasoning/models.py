@@ -62,9 +62,13 @@ class EvidenceCitation(BaseModel):
     policy_version: Optional[str] = None
     stored_citation: Optional[str] = None
     was_repaired: bool = False
+    chunk_text: Optional[str] = None
+    verification_status: Optional[str] = None
 
     @model_validator(mode="after")
     def _compute_stored_citation(self) -> "EvidenceCitation":
+        if self.verification_status is None:
+            self.verification_status = "repaired" if self.was_repaired else "verified"
         if self.source_type == "policy" and not self.stored_citation:
             from backend.retrieval.ingestion import POLICY_TITLE_MAP
             title = POLICY_TITLE_MAP.get(

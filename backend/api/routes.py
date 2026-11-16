@@ -382,7 +382,83 @@ def list_all_audits(
 
 def _format_workflow_response(instance: WorkflowInstance) -> Dict[str, Any]:
     """Serialize WorkflowInstance into a clean client response."""
+    from decimal import Decimal
+    from backend.security.authority import _get_candidate_roles
+    from backend.security.models import UserRole
+
     ro = instance.reasoning_output
+    rec_dict = None
+    citations_list = []
+
+    if ro:
+        if ro.recommendation:
+            rec_dict = ro.recommendation.model_dump()
+            candidate_roles = _get_candidate_roles(ro.recommendation)
+            role_hierarchy = [
+                UserRole.SUPPORT_AGENT,
+                UserRole.TEAM_LEAD,
+                UserRole.TEAM_MANAGER,
+                UserRole.FINANCE_REVIEWER,
+                UserRole.DEPARTMENT_HEAD,
+                UserRole.VP_FINANCE,
+                UserRole.EXECUTIVE,
+            ]
+            min_role = "support_agent"
+            for r in role_hierarchy:
+                if r in candidate_roles:
+                    min_role = r.value
+                    break
+            rec_dict["minimum_approver_role"] = min_role
+
+            act_type = (
+                ro.recommendation.action_type.value
+                if hasattr(ro.recommendation.action_type, "value")
+                else str(ro.recommendation.action_type)
+            )
+            amt = getattr(ro.recommendation, "amount", None)
+            if act_type == "ISSUE_REFUND_RECOMMENDATION":
+                try:
+                    amt_dec = Decimal(str(amt)) if amt is not None else Decimal(str(ro.recommendation.parameters.get("amount", "0")))
+                    if amt_dec > Decimal("500.00"):
+                        risk_level = "CRITICAL"
+                    elif amt_dec > Decimal("50.00"):
+                        risk_level = "HIGH"
+                    else:
+                        risk_level = "MEDIUM"
+                except Exception:
+                    risk_level = "HIGH"
+            elif act_type in ("ESCALATE_TICKET", "TRANSFER_TEAM"):
+                lvl = getattr(ro.recommendation, "escalation_level", None)
+                lvl_val = getattr(lvl, "value", str(lvl)) if lvl else ""
+                risk_level = "CRITICAL" if lvl_val in ("L3", "L4") else "HIGH"
+            elif act_type in ("RESOLVE_STANDARD", "REQUEST_CUSTOMER_INFO"):
+                risk_level = "LOW"
+            else:
+                risk_level = "MEDIUM"
+            rec_dict["risk_level"] = risk_level
+
+        retrieved_map = {}
+        if ro.retrieved_chunks:
+            for rc in ro.retrieved_chunks:
+                if isinstance(rc, dict):
+                    sid = rc.get("source_id") or rc.get("id", "").split("#")[0]
+                    cidx = rc.get("chunk_index", 0)
+                    text = rc.get("content") or rc.get("text") or ""
+                    retrieved_map[(sid, cidx)] = text
+
+        for c in ro.citations:
+            c_dict = c.model_dump()
+            v_stat = c_dict.get("verification_status") or ("repaired" if c_dict.get("was_repaired") else "verified")
+            c_dict["verification_status"] = v_stat
+            txt = (
+                c_dict.get("chunk_text")
+                or retrieved_map.get((c.source_id, c.chunk_index))
+                or c.snippet
+                or ""
+            )
+            c_dict["chunk_text"] = txt
+            citations_list.append(c_dict)
+
     return {
         "workflow_id": instance.workflow_id,
         "status": instance.status.value,
@@ -403,8 +479,8 @@ def _format_workflow_response(instance: WorkflowInstance) -> Dict[str, Any]:
             "confidence_score": ro.confidence_score if ro else None,
             "requires_human_approval": ro.requires_human_approval if ro else None,
             "indirect_injection_detected": ro.indirect_injection_detected if ro else None,
-            "recommendation": ro.recommendation.model_dump() if ro and ro.recommendation else None,
-            "citations": [c.model_dump() for c in ro.citations] if ro else [],
+            "recommendation": rec_dict,
+            "citations": citations_list,
             "retrieval_summary": ro.retrieval_summary if ro else {},
         } if ro else None,
         "approval_record": instance.approval_record,

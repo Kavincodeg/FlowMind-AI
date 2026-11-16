@@ -83,6 +83,8 @@ def seed_demo_scenarios():
                     chunk_index=0,
                     snippet="A case is Resolved only when the problem is fixed, or the customer has been told the final outcome and the reason.",
                     relevance_reason="Policy rules for standard informational inquiry closure.",
+                    chunk_text="# Customer Query Handling Policy\n\n## Resolution Standard\nA case is Resolved only when the problem is fixed, or the customer has been told the final outcome and the reason. Informational inquiries on carrier transit within expected windows are resolved directly without financial adjustment.",
+                    verification_status="verified",
                 )
             ],
             confidence_score=0.96,
@@ -138,6 +140,8 @@ def seed_demo_scenarios():
                     chunk_index=0,
                     snippet="Refunds between $100 and $500 require Team Lead approval before financial disbursement.",
                     relevance_reason="Approval authority threshold for mid-tier refund disbursement.",
+                    chunk_text="# Refund Policy\n\n## Authority Levels\n- Up to $50: Tier 1 Support Agent autonomous authorization.\n- $51 - $500: Team Lead approval required.\n- $501 - $1,000: Finance Reviewer sign-off.\nRefunds between $100 and $500 require Team Lead approval before financial disbursement.",
+                    verification_status="verified",
                 ),
                 EvidenceCitation(
                     source_type="policy",
@@ -145,7 +149,19 @@ def seed_demo_scenarios():
                     chunk_index=0,
                     snippet="If monthly uptime falls below 99.9%, enterprise customers are entitled to a prorated service credit.",
                     relevance_reason="SLA breach entitlement calculation.",
-                )
+                    chunk_text="# SLA Policy\n\n## Platform Availability Guarantee\nIf monthly uptime falls below 99.9%, enterprise customers are entitled to a prorated service credit. Scheduled maintenance excluded when 72h advance notice given.",
+                    was_repaired=True,
+                    verification_status="repaired",
+                ),
+                EvidenceCitation(
+                    source_type="ticket",
+                    source_id="TKT-0099",
+                    chunk_index=0,
+                    snippet="Customer demanded unconditional immediate refund",
+                    relevance_reason="Candidate reference stripped during grounding verification (snippet failed min-length / heading-only check).",
+                    chunk_text="Ticket TKT-0099: Customer demanded unconditional immediate refund without providing order or transaction ID.",
+                    verification_status="stripped",
+                ),
             ],
             confidence_score=0.93,
             requires_human_approval=True,
