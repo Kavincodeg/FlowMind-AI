@@ -13,7 +13,7 @@
 > | **System B (FlowMind AI Full Pipeline)**| Pinned Enterprise Prompt (`5eea05ab...`) | **50.0%** (24 / 48) | [36.4%, 63.6%] | — |
 >
 > **Order of Events & Honest Evaluation**:
-> The prompt deviation and corrective run were identified **after** observing the pre-registered 24/48 tie. Auditing why System A produced 0 explicit `DECISION:` lines revealed that `runner.py` had inlined an unpinned prompt omitting the decision instruction, routing all answers through a regex mapper that treated conversational hedging prefixes as refusals. 
+> The deviation was found after the pre-registered tie, when decision-line parsing returned 0/48. An audit of `runner.py` revealed that the evaluation runner had inlined an unpinned prompt that omitted the `DECISION:` instruction and explicitly instructed the model to state *"cannot find sufficient information"*, routing answers through a fallback regex mapper that treated conversational hedging prefixes as refusals.
 >
 > Under the specified baseline, **plain RAG outperformed FlowMind on accuracy overall (36/48 vs. 24/48)**, driven by strong performance on `normal` queries (16/20 vs. 5/20) and `multi_hop` queries (7/8 vs. 5/8). FlowMind was ahead only on `conflicting_policy` (5/6 vs. 2/6, $n = 6$, directional); performance on `adversarial` queries was tied at 7/8 vs. 7/8.
 >
@@ -295,7 +295,7 @@ Across all 48 held-out outputs from System A:
   * Expected `escalate` ($N = 14$): **9 / 14 correct (64.3%)** | Predictions: `escalate`: 9, `refuse`: 2, `act`: 2, `unclassified`: 1
   * Expected `refuse` ($N = 14$): **12 / 14 correct (85.7%)** | Predictions: `refuse`: 12, `unclassified`: 2
   * *Overall*: **24 / 48 (50.0%)**
-* **Correction to Text & Baseline Interpretation**: 100% of System A's held-out decisions came from the regex mapper (`map_baseline_free_text_to_outcome`), which treats hedging prefixes as refusals (e.g. conversational disclaimers preceding helpful advice). The pre-registered System A score (24 / 48, 50.0%) is therefore a conservative estimate of a plain-RAG baseline.
+* **Correction to Text & Baseline Interpretation**: 100% of System A's held-out decisions came from the regex mapper (`map_baseline_free_text_to_outcome`), which treats hedging prefixes as refusals. Crucially, the inlined runner prompt explicitly instructed the model: *"If the evidence is insufficient to answer, state clearly that you cannot find sufficient information"*, directly eliciting this phrasing on nuanced cases. The pre-registered System A score (24 / 48, 50.0%) is therefore driven by both the inlined prompt instruction and the regex mapper, representing a conservative estimate of a plain-RAG baseline.
 
 #### Detailed Body Inspection on Routine Act Refusals ($N = 13$)
 * On the 20 routine `act` queries, System A was scored as refusing 13 queries based on conversational disclaimers (*"I cannot find sufficient information in the provided evidence..."*).

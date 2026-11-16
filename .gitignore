@@ -29,6 +29,16 @@ playwright-report/
 .vscode/
 .idea/
 
+# Node / Frontend
+node_modules/
+frontend/dist/
+frontend/.vite/
+
+# Model caches
+.cache/
+hf_cache/
+.huggingface/
+
 # OS
 .DS_Store
 Thumbs.db
