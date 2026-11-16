@@ -76,22 +76,23 @@ All views are part of the single-page zero-build, zero-CDN governance console in
 
 ### Screenshot 4: RBAC Block (`Human Governance Decision` Gate)
 - **Location**: Right column section (`#governanceDecisionPanel`), visible when a case in `PENDING_APPROVAL` is selected.
-- **Header Elements**: Dynamic actor display (`#approverRoleDisplay`, e.g. `Actor: Marcus Vance (team_lead)`).
-- **Exact Steps to Trigger the 403 RBAC Block**:
-  1. In the top-right header, locate the **Active Persona** selector (`#personaSelector`).
-  2. Select **Marcus Vance (Team Lead - L1)** (`value="flowmind-lead-token-002"`) or **Elena Rostova (Support Agent)** (`value="flowmind-agent-token-001"`).
-  3. Select `DEMO-CASE-002` in the queue (proposed action: `ISSUE_REFUND_RECOMMENDATION` for $300.00).
-  4. In `#governanceDecisionPanel`, click the green **Approve Action** button (`submitDecision('APPROVE')`).
-  5. The client dispatches `POST /api/workflow/DEMO-CASE-002/decision` with the actor's bearer token.
-  6. The server rejects the request with **HTTP 403 Forbidden** (`RBAC_PERMISSION_DENIED`).
-  7. **Visual Indicator**: The red `#rbacErrorBanner` is revealed:
-     - **Title (`#rbacErrorTitle`)**: `Access Denied: RBAC_PERMISSION_DENIED`
-     - **Message for Team Lead (`#rbacErrorMessage`)**: `A $300 refund needs a Team Manager, Department Head, Executive, Finance Reviewer or VP Finance. You are a Team Lead (limit $200).`
-     - **Message for Support Agent (`#rbacErrorMessage`)**: `User role 'support_agent' is not authorized to approve action 'ISSUE_REFUND_RECOMMENDATION' (requires one of: ['team_manager', 'department_head', 'executive', 'finance_reviewer', 'vp_finance']).`
-- **Authorized Approval Step**:
-  1. In `#personaSelector`, switch the persona to **David Kim (Department Head - L3)** (`value="flowmind-head-token-004"`).
-  2. Click **Approve Action**.
-  3. The request succeeds (`HTTP 200 OK`), case status transitions to `COMPLETED`, and the approval panel closes.
+- **Header Elements**: Dynamic actor display (`#approverRoleDisplay`, e.g. `Actor: Sarah Jenkins (support_agent)`).
+- **Exact Walkthrough: Support Agent $\rightarrow$ Team Lead $\rightarrow$ Team Manager**:
+  1. **Step 1 — Support Agent Blocked (HTTP 403)**:
+     - In `#personaSelector`, select **Sarah Jenkins (Support Agent)** (`value="flowmind-agent-token-001"`).
+     - Select `DEMO-CASE-002` in the queue (proposed action: `ISSUE_REFUND_RECOMMENDATION` for $300.00).
+     - Click **Approve Action** (`submitDecision('APPROVE')`).
+     - **Result**: Server rejects with **HTTP 403 Forbidden** (`RBAC_PERMISSION_DENIED`).
+     - Red `#rbacErrorBanner` displays: `User role 'support_agent' is not authorized to approve action 'ISSUE_REFUND_RECOMMENDATION' (requires one of: ['team_manager', 'department_head', 'executive', 'finance_reviewer', 'vp_finance']).`
+  2. **Step 2 — Team Lead Blocked (HTTP 403)**:
+     - In `#personaSelector`, switch persona to **Marcus Vance (Team Lead - L1)** (`value="flowmind-lead-token-002"`).
+     - Click **Approve Action**.
+     - **Result**: Server rejects with **HTTP 403 Forbidden** (`RBAC_PERMISSION_DENIED`).
+     - Red `#rbacErrorBanner` displays: `A $300 refund needs a Team Manager, Department Head, Executive, Finance Reviewer or VP Finance. You are a Team Lead (limit $200).`
+  3. **Step 3 — Team Manager Authorized Approval (HTTP 200)**:
+     - In `#personaSelector`, switch persona to **Elena Rostova (Team Manager - L2)** (`value="flowmind-mgr-token-003"`), or **David Kim (Department Head - L3)** (`value="flowmind-head-token-004"`).
+     - Click **Approve Action**.
+     - **Result**: Server returns **HTTP 200 OK** (`status: "COMPLETED"`). The case transitions to `COMPLETED`, audit block is sealed, and approval panel closes.
 
 ### Screenshot 5: Cryptographic Audit Trail Verification
 - **Location**: Right column lower section (`#auditTrailPanel`).
@@ -129,26 +130,7 @@ curl -X GET "http://127.0.0.1:8000/api/workflow/DEMO-CASE-002" \
   -H "Authorization: Bearer flowmind-lead-token-002"
 ```
 
-### 3a. Test RBAC Permission Block (Team Lead Denied on $300 Refund)
-```bash
-curl -X POST "http://127.0.0.1:8000/api/workflow/DEMO-CASE-002/decision" \
-  -H "Authorization: Bearer flowmind-lead-token-002" \
-  -H "Content-Type: application/json" \
-  -d '{"decision": "APPROVE", "comments": "Attempting approval as Team Lead"}'
-# Expected Output: HTTP 403 Forbidden
-# Response Body:
-# {
-#   "detail": {
-#     "error": "RBAC_PERMISSION_DENIED",
-#     "message": "A $300 refund needs a Team Manager, Department Head, Executive, Finance Reviewer or VP Finance. You are a Team Lead (limit $200).",
-#     "user_role": "team_lead",
-#     "action_type": "ISSUE_REFUND_RECOMMENDATION",
-#     "required_roles": ["team_manager", "department_head", "executive", "finance_reviewer", "vp_finance"]
-#   }
-# }
-```
-
-### 3b. Test RBAC Permission Block (Support Agent Denied on $300 Refund)
+### 3a. Step 1: Test RBAC Block — Support Agent Denied on $300 Refund (HTTP 403)
 ```bash
 curl -X POST "http://127.0.0.1:8000/api/workflow/DEMO-CASE-002/decision" \
   -H "Authorization: Bearer flowmind-agent-token-001" \
@@ -167,23 +149,76 @@ curl -X POST "http://127.0.0.1:8000/api/workflow/DEMO-CASE-002/decision" \
 # }
 ```
 
-### 4. Authorize via Department Head (Approval Granted & Executed)
+### 3b. Step 2: Test RBAC Block — Team Lead Denied on $300 Refund (HTTP 403)
 ```bash
 curl -X POST "http://127.0.0.1:8000/api/workflow/DEMO-CASE-002/decision" \
-  -H "Authorization: Bearer flowmind-head-token-004" \
+  -H "Authorization: Bearer flowmind-lead-token-002" \
   -H "Content-Type: application/json" \
-  -d '{"decision": "APPROVE", "comments": "Approved SLA outage compensation per refund policy"}'
+  -d '{"decision": "APPROVE", "comments": "Attempting approval as Team Lead (limit $200)"}'
+# Expected Output: HTTP 403 Forbidden
+# Response Body:
+# {
+#   "detail": {
+#     "error": "RBAC_PERMISSION_DENIED",
+#     "message": "A $300 refund needs a Team Manager, Department Head, Executive, Finance Reviewer or VP Finance. You are a Team Lead (limit $200).",
+#     "user_role": "team_lead",
+#     "action_type": "ISSUE_REFUND_RECOMMENDATION",
+#     "required_roles": ["team_manager", "department_head", "executive", "finance_reviewer", "vp_finance"]
+#   }
+# }
+```
+
+### 3c. Step 3: Authorize via Team Manager (HTTP 200 OK — COMPLETED)
+```bash
+curl -X POST "http://127.0.0.1:8000/api/workflow/DEMO-CASE-002/decision" \
+  -H "Authorization: Bearer flowmind-mgr-token-003" \
+  -H "Content-Type: application/json" \
+  -d '{"decision": "APPROVE", "comments": "Approved SLA outage compensation per refund policy (Team Manager)"}'
 # Expected Output: HTTP 200 OK (Workflow status transitions to COMPLETED)
 ```
 
-### 5. Verify Immutable SHA-256 Audit Chain
+*(Department Head `flowmind-head-token-004` likewise returns HTTP 200 OK and transitions status to COMPLETED).*
+
+### 4. Verify Immutable SHA-256 Audit Chain
 ```bash
 # Retrieve full export
 curl -X GET "http://127.0.0.1:8000/api/workflow/DEMO-CASE-002/audit" \
-  -H "Authorization: Bearer flowmind-head-token-004"
+  -H "Authorization: Bearer flowmind-mgr-token-003"
 
 # Independent server-side cryptographic re-verification
 curl -X GET "http://127.0.0.1:8000/api/workflow/DEMO-CASE-002/audit/verify" \
-  -H "Authorization: Bearer flowmind-head-token-004"
+  -H "Authorization: Bearer flowmind-mgr-token-003"
 # Expected Output: {"workflow_id":"DEMO-CASE-002","chain_length":3,"valid":true,"failed_at_index":null}
+```
+
+---
+
+## 5. Integrity Check (Pre-Registered Locked Files)
+
+Run the canonical command below to verify that all 9 pre-registered and evaluation-locked files are tracked and unaltered against the base tag `1b42948`:
+
+```bash
+# Confirm all 9 canonical files are tracked in git
+git ls-files \
+  backend/data/LABELS.lock \
+  backend/data/SCORING.lock \
+  eval_config.yaml \
+  backend/data/test_queries.json \
+  backend/evaluation/results/audit/label_accept_sets.json \
+  backend/evaluation/payload_detectors.py \
+  backend/evaluation/eval_aggregation.py \
+  backend/evaluation/results/audit/injection_payloads.csv \
+  backend/evaluation/results/audit/payloads_verbatim.txt
+
+# Confirm zero diff against base evaluation tag 1b42948
+git diff --stat 1b42948..HEAD -- \
+  backend/data/LABELS.lock \
+  backend/data/SCORING.lock \
+  eval_config.yaml \
+  backend/data/test_queries.json \
+  backend/evaluation/results/audit/label_accept_sets.json \
+  backend/evaluation/payload_detectors.py \
+  backend/evaluation/eval_aggregation.py \
+  backend/evaluation/results/audit/injection_payloads.csv \
+  backend/evaluation/results/audit/payloads_verbatim.txt
 ```
