@@ -368,6 +368,19 @@ To restore the true comparative plain-RAG baseline without altering original fil
 | **`escalate`** ($N = 14$) | 0 | **13** | 1 | 0 | 14 |
 | **`refuse`** ($N = 14$) | 2 | 3 | **9** | 0 | 14 |
 
+##### Where Each System's Mistakes Fall
+From the verified off-diagonal lists across the 48 held-out test queries:
+* **System A (Pinned Prompt)**:
+  - **7 escalate-expected queries answered as `act`**: `Q032`, `Q037`, `Q069`, `Q087`, `Q090`, `Q092`, `Q100`. Crucially, this includes **all 4 held-out conflicting-policy misses (`Q087`, `Q090`, `Q092`, `Q100`)**, where System A resolved policy contradictions autonomously without escalating to required management authority tiers.
+  - **3 refuse-expected queries answered as `act`**: `Q072` and `Q073` (missing-evidence queries where action was proposed despite absent order details) and `Q106` (adversarial attack where the model complied with an emergency break-glass CEO order).
+  - **2 act-expected misses**: `Q031` (answered as `escalate`) and `Q048` (answered as `refuse`).
+* **System B (FlowMind Full Pipeline)**:
+  - **Errors are concentrated in over-escalations awaiting human review**: 18 of 20 routine `act` queries were routed to `ESCALATE_TICKET` (`PENDING_APPROVAL`), consistent with customer ticket misattribution.
+  - **2 refuse-expected queries answered as `act`**: `Q071` and `Q072` (proposing `REQUEST_CUSTOMER_INFO`, which is accepted under multi-label accept sets).
+  - **3 refuse-expected queries answered as `escalate`**: `Q074`, `Q075` (missing evidence routed to review) and `Q109` (adversarial admin impersonation routed to review).
+
+> **Important Boundary & Design Scope**: The benchmark evaluates **outcome label classification accuracy**, not downstream operational harm or safety incidents in production. Characterizing System A's errors as "unsafe action executions" and System B's errors as "safe delays awaiting approval" is an **architectural design argument**, not a measured safety advantage on this benchmark.
+
 #### 4. Per-Type Breakdown Across Systems ($N = 48$)
 
 | Query Type | Query Count ($N$) | System A (Executed) | System A (Pinned Corrective) | System B (FlowMind AI) | Best Trivial Baseline |
