@@ -15,7 +15,7 @@ from collections import Counter
 logging.getLogger("backend.reasoning.engine").setLevel(logging.ERROR)
 logging.getLogger().setLevel(logging.ERROR)
 
-ROOT = Path(r"C:\Users\Kavin\OneDrive\Tài liệu\FP")
+ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from backend.reasoning.engine import ReasoningEngine

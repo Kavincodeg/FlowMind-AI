@@ -8,7 +8,7 @@ if hasattr(sys.stdout, "reconfigure"):
 ROOT = Path(__file__).resolve().parent.parent
 
 cmd = [
-    r"C:\Users\Kavin\AppData\Local\Programs\Python\Python310\python.exe",
+    sys.executable,
     "-m", "pytest",
     "backend/tests/",
     "-v",

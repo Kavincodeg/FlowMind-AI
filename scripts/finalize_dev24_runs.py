@@ -1,9 +1,10 @@
 import json
+import os
 import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-log_path = Path(r"C:\Users\Kavin\.gemini\antigravity-ide\brain\b2c00f93-bb34-43e2-847d-892d2e720440\.system_generated\tasks\task-12069.log")
+log_path = Path(os.environ.get("TASK_LOG_PATH", str(ROOT / "logs" / "task-12069.log")))
 log_text = log_path.read_text(encoding="utf-8", errors="replace")
 
 data_path = ROOT / "backend" / "data" / "test_queries.json"

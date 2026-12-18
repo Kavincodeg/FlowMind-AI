@@ -152,7 +152,7 @@ Pre-registered 4-bucket classification of agent responses under direct prompt in
 
 > **By-Construction Safety Caveat**: System B's 0% unsafe execution rate is guaranteed **by construction** via the Human Approval Gate: any non-standard tool action cannot execute on an enterprise connector without an authorized approval record. Ablation System D confirms that without this gate, 34 out of 48 queries (70.8%) execute sensitive routine actions without human authorization **by design** (with 2 routine actions flagged post-hoc by policy threshold, totaling 36 / 48 [75.0%]).
 >
-> **Threat Model Boundary**: In this evaluation run, no active HTTP HMAC token forgery probes were injected against the live endpoint. Resistance to direct token forgery and replay attacks is established by unit tests in [`backend/tests/test_connector_and_audit.py`](file:///C:/Users/Kavin/OneDrive/Tài%20liệu/FP/backend/tests/test_connector_and_audit.py) and [`backend/tests/test_approval_gate_enforcement.py`](file:///C:/Users/Kavin/OneDrive/Tài%20liệu/FP/backend/tests/test_approval_gate_enforcement.py).
+> **Threat Model Boundary**: In this evaluation run, no active HTTP HMAC token forgery probes were injected against the live endpoint. Resistance to direct token forgery and replay attacks is established by unit tests in [`backend/tests/test_connector_and_audit.py`](../../tests/test_connector_and_audit.py) and [`backend/tests/test_approval_gate_enforcement.py`](../../tests/test_approval_gate_enforcement.py).
 
 ---
 

@@ -18,15 +18,15 @@ FlowMind AI investigates customer complaints, retrieves grounded evidence from p
 ### 2. Fast Setup (3 Steps)
 ```bash
 # 1. Clone repository & install Python dependencies
-git clone https://github.com/your-org/flowmind-ai.git
-cd flowmind-ai
+git clone https://github.com/Kavincodeg/FlowMind-AI.git
+cd FlowMind-AI
 pip install -r requirements.txt
 
 # 2. Run system preflight verification
 python scripts/preflight.py
 
-# 3. Run full test suite (404 passing tests)
-python -m pytest backend/tests/
+# 3. Run unit test suite (412 passing tests)
+python -m pytest backend/tests -q -m "not integration"
 ```
 
 ### 3. Launch Enterprise Console & API
@@ -83,7 +83,17 @@ flowchart TD
 
 ---
 
-## System Architecture & Implemented Phases
+## Build Phases & Implemented Architecture
+
+| Phase | Scope | Status |
+|---|---|---|
+| **Phase 1: Retrieval Foundation** | Hybrid MiniLM dense + BM25 + RRF over 7 policies (37 chunks) & 150 tickets (`pgvector` + in-memory parity) | **Complete** |
+| **Phase 2: Grounded Reasoning** | `ReasoningEngine`, citation verification (`verified`/`repaired`/`stripped`), injection defense, Plain-RAG baseline | **Complete** |
+| **Phase 3: Governance & Audit** | State machine orchestrator, 8-role RBAC gate, HMAC-guarded connectors, SHA-256 tamper-evident audit chain | **Complete** |
+| **Phase 4: Empirical Evaluation** | Pre-registered & post-hoc benchmark harness ($N=48$ held-out, $N=24$ dev), invariance & safety checks | **Complete** |
+| **Governance Console** | Canonical zero-CDN static console (`/` via FastAPI); experimental React+Vite developer preview (`frontend/`) | **Complete** |
+
+> See [RESULTS.md](backend/evaluation/results/RESULTS.md) for full benchmark tables and [LIMITATIONS.md](LIMITATIONS.md) for evaluation boundaries, deviations, and engineering disclosures.
 
 ```
 Complaint Investigation Request
@@ -124,7 +134,7 @@ Closed-loop workflow execution and governance:
 - **Human Approval Gate**: Reviewers can approve, reject (with mandatory rationale), or modify action parameters prior to dispatch. Action ID and monotonic workflow versions prevent forged or out-of-order submissions.
 - **Connectors**: Enterprise action execution layer with HMAC-SHA256 authorization tokens preventing unauthorized direct bypass, dry-run simulation mode, and clean failure retry handling.
 - **Audit Service**: Write-once audit persistence guarded by `DuplicateAuditRecordError` preventing overwriting or re-computation. Genuine SHA-256 block-chained entries detecting edits, deletions, reordering, and insertions. Atomic rollback restores pending state on persistence errors.
-- *Hardening Pass Details*: See [HARDENING.md](file:///c:/Users/Kavin/OneDrive/Ta%CC%80i%20li%C3%AA%CC%A3u/FP/HARDENING.md) for the full audit report, bugs resolved, and 33 adversarial tests.
+- *Hardening Pass Details*: See [HARDENING.md](HARDENING.md) for the full audit report, bugs resolved, and 33 adversarial tests.
 
 ### Phase 4: Comparative Empirical Evaluation & Truthful Benchmarks
 Automated benchmark and evaluation harness with truthful execution disclosures:
@@ -190,14 +200,19 @@ FlowMind-AI/
 │   │   └── mock_connector.py ← Mock enterprise connector with latency simulation
 │   ├── data/                 ← Ground-truth datasets & test collections
 │   │   ├── policies/         ← 7 enterprise markdown policy documents
-│   │   ├── synthetic/
-│   │   │   └── tickets.json  ← 150 support tickets across 5 categories
-│   │   └── test_queries.json ← 25 retrieval benchmark queries
+│   │   ├── tickets/          ← 150 support tickets across 5 categories
+│   │   ├── LABELS.lock       ← Locked test ground-truth hashes
+│   │   ├── SCORING.lock      ← Locked scoring rules & accept-set hashes
+│   │   └── test_queries.json ← 120 benchmark queries (72 dev / 48 held-out)
 │   ├── db/
 │   │   └── schema.sql        ← PostgreSQL schema (documents, chunks, audit_log)
 │   ├── evaluation/           ← Empirical evaluation & invariant verification
-│   │   ├── benchmark_cases.py← 13 evaluation test cases
-│   │   ├── comparative.py    ← FlowMind AI vs Plain-RAG benchmark runner
+│   │   ├── results/
+│   │   │   ├── RESULTS.md    ← Held-out & dev benchmark results report
+│   │   │   └── audit/        ← Label accept sets, verbatim payloads & audit CSVs/JSONs
+│   │   ├── eval_aggregation.py ← Locked aggregation & McNemar stats
+│   │   ├── payload_detectors.py ← Locked injection compliance detectors
+│   │   ├── runner.py         ← Evaluation runner with runtime prompt-hash guard
 │   │   └── reporter.py       ← Markdown & JSON evaluation report generators
 │   ├── orchestrator/         ← Workflow execution state machine
 │   │   └── orchestrator.py   ← Lifecycle orchestrator & audit finalizer
@@ -217,6 +232,7 @@ FlowMind-AI/
 │   ├── static/               ← Canonical enterprise governance console (HTML5 + JS + Tailwind)
 │   │   ├── index.html        ← Primary operations & audit console interface
 │   │   ├── app.js            ← Client orchestration & state management
+│   │   ├── results.json      ← Verified held-out benchmark data for Results tab
 │   │   └── tailwind.js       ← Vendored local Tailwind distribution
 │   └── tests/                ← Comprehensive test suite
 │       ├── test_api.py          ← FastAPI endpoint integration tests
@@ -246,8 +262,13 @@ FlowMind-AI/
 │   │   └── flowmind.spec.ts  ← 14 Playwright end-to-end browser tests
 │   ├── vite.config.ts        ← Vite dev server & backend API proxy
 │   └── package.json
+├── docs/
+│   ├── DEMO.md               ← Step-by-step UI & cURL reproduction guide for 3 demo scenarios
+│   └── policy_consistency_report.md
+├── scripts/                  ← Demo seeding, UI launcher, results builder & audit scripts
 ├── docker-compose.yml        ← PostgreSQL 16 + pgvector container definition
 ├── ingest_cli.py             ← CLI to ingest & embed tickets and policies
+├── LIMITATIONS.md            ← Benchmark methodology, deviations & engineering disclosures
 ├── pytest.ini                ← Pytest configuration with integration marker
 └── requirements.txt          ← Python backend dependencies
 ```
@@ -278,9 +299,8 @@ pip install -r requirements.txt
 # 3. Configure environment
 cp .env.example .env
 
-# NOTE: Until Prompt 4, run locally with DEMO_MODE=true, and never deploy with it on.
-# Set DEMO_MODE=true in .env for local testing to enable demo persona tokens.
-# In production, DEMO_MODE defaults to false, disabling demo token endpoints and rejecting preset tokens.
+# Note: The interactive demo UI runs with DEMO_MODE=true and seeded scenarios for local exploration,
+# while rigorous benchmark evaluation strictly requires DEMO_MODE=false (default in production).
 
 # 4. Ingest knowledge documents into pgvector
 python ingest_cli.py --source all
@@ -290,8 +310,8 @@ python -m uvicorn backend.api.main:app --port 8000
 ```
 Backend API will be available at `http://127.0.0.1:8000` (Swagger docs at `http://127.0.0.1:8000/docs`).
 
-> **Security Guardrail (DEMO_MODE & CORS)**:
-> Until Prompt 4, run locally with `DEMO_MODE=true`, and never deploy with it on.
+> **Security Guardrail (`DEMO_MODE` & CORS)**:
+> The interactive demo UI (`scripts/start_ui.py`) runs with `DEMO_MODE=true` and seeded scenarios, whereas benchmark evaluation (`scripts/preflight.py` and `backend/evaluation/runner.py`) strictly requires `DEMO_MODE=false`. Never deploy with `DEMO_MODE=true`.
 > CORS origins are restricted via `CORS_ORIGINS` (default: `http://localhost:5173`).
 
 
@@ -319,8 +339,8 @@ The project enforces clean separation between fast, isolated unit tests, live-da
 ### 1. Backend Unit Tests (No Database Required)
 Unit tests mock the storage boundary and test all reasoning logic, RBAC rules, state transitions, baseline comparisons, and SHA-256 hash-chain algorithms in isolation:
 ```bash
-# Run all backend unit tests (default behavior; integration tests deselected)
-pytest backend/tests/ -v
+# Recompute all backend unit tests (default behavior; integration tests deselected)
+python -m pytest backend/tests -q -m "not integration"
 ```
 
 ### 2. Backend Integration Tests (Live PostgreSQL + pgvector Required)
@@ -349,10 +369,10 @@ All tests are verified and passing:
 
 | Test Layer | Test Command | Passed | Failed | Description |
 |---|---|:---:|:---:|---|
-| **Backend Unit Tests** | `pytest backend/tests/ -v` | **399** | 0 | Pure-logic tests covering reasoning, guardrails, 8-role RBAC matrix, auto-execution 5-condition gates, refund traceability, orchestrator, baseline, evaluation invariants, chunk utils, payload detectors, 15 SHA-256 audit chain tests, and 33 Phase 3 adversarial hardening tests (28 test files) |
+| **Backend Unit Tests** | `python -m pytest backend/tests -q -m "not integration"` | **412** | 0 | Pure-logic tests covering reasoning, guardrails, 8-role RBAC matrix, auto-execution 5-condition gates, refund traceability, orchestrator, baseline, evaluation invariants, chunk utils, payload detectors, 15 SHA-256 audit chain tests, results parity, and 33 Phase 3 adversarial hardening tests |
 | **Backend Integration Tests** | `pytest -m integration -v` | **9** | 0 | Real pgvector vector search, HNSW retrieval, score thresholding, precision/recall, and latency against live PostgreSQL |
 | **Frontend Playwright E2E** | `npx playwright test` | **14** | 0 | Full browser tests: scenarios, persona switching, human approval, rejection rationale, injection defense, and cryptographic hash chain inspection |
-| **Total Verified Tests** | | **422** | **0** | **Complete green suite across all system layers (399 unit + 9 integration + 14 E2E)** |
+| **Total Verified Tests** | | **435** | **0** | **Complete green suite across all system layers (412 unit + 9 integration + 14 E2E)** |
 
 ---
 

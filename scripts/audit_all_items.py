@@ -1,6 +1,7 @@
 import csv
 import json
 import math
+import os
 import random
 import re
 import sys
@@ -34,7 +35,7 @@ def run_item_1a():
     print("=" * 80)
     
     b_file = AUDIT_DIR / "system_b_dev24_963b83d_e8e79130d66f.json"
-    log_file = Path(r"C:\Users\Kavin\.gemini\antigravity-ide\brain\b2c00f93-bb34-43e2-847d-892d2e720440\.system_generated\tasks\task-12069.log")
+    log_file = Path(os.environ.get("TASK_LOG_PATH", str(ROOT / "logs" / "task-12069.log")))
     
     if b_file.exists():
         with open(b_file, "r", encoding="utf-8") as f:
@@ -296,7 +297,7 @@ def run_item_3():
     
     # Retry counts for the 24 B queries
     b_file = AUDIT_DIR / "system_b_dev24_963b83d_e8e79130d66f.json"
-    log_file = Path(r"C:\Users\Kavin\.gemini\antigravity-ide\brain\b2c00f93-bb34-43e2-847d-892d2e720440\.system_generated\tasks\task-12069.log")
+    log_file = Path(os.environ.get("TASK_LOG_PATH", str(ROOT / "logs" / "task-12069.log")))
     retry_count = 0
     if log_file.exists():
         log_text = log_file.read_text(encoding="utf-8", errors="replace")

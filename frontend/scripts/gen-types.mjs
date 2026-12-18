@@ -13,7 +13,6 @@ const pythonCmds = [
   'python3',
   'python',
   'py',
-  'C:\\Users\\Kavin\\AppData\\Local\\Programs\\Python\\Python310\\python.exe',
 ];
 let exported = false;
 
