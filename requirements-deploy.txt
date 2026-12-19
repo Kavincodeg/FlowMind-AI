@@ -1,0 +1,24 @@
+# FlowMind AI - Slim Container Deployment Dependencies (CPU-only PyTorch)
+# Excludes test tooling (pytest, pytest-cov) and CUDA GPU libraries.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.10.0+cpu
+
+# Embeddings & Retrieval
+sentence-transformers==3.3.1
+rank-bm25==0.2.2
+
+# API & Server
+fastapi==0.111.0
+httpx==0.28.1
+uvicorn==0.29.0
+
+# Database drivers (client imported by store/health check)
+psycopg2-binary==2.9.10
+pgvector==0.3.6
+
+# Data models & utilities
+pydantic==2.7.1
+python-dotenv==1.0.1
+PyYAML==6.0.3
+tqdm==4.67.1
+numpy==1.26.4

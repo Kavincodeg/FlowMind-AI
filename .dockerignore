@@ -1,0 +1,43 @@
+# Git & VCS
+.git/
+.github/
+.gitignore
+
+# Virtual environments & secrets
+.venv/
+venv/
+env/
+.env
+
+# Python caches
+**/__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Frontend experimental dev tree & JS tooling
+frontend/
+node_modules/
+playwright-report/
+test-results/
+
+# Tests & large evaluation artifacts
+backend/tests/
+backend/evaluation/results/aborted_*/
+backend/evaluation/results/audit/
+backend/evaluation/results/eval_run_*.json
+backend/evaluation/results/checkpoint*.json
+backend/evaluation/results/*.csv
+
+# Local model caches & docs
+.cache/
+hf_cache/
+.huggingface/
+docs/
+*.pdf
+*.png
+*.md
+!backend/data/*.md
+!backend/data/**/*.md
