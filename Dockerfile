@@ -18,7 +18,7 @@ RUN pip install --no-cache-dir -r requirements-deploy.txt
 # Copy runtime application code, static console, and demo seeder
 COPY backend/ ./backend/
 COPY scripts/demo_seed.py ./scripts/demo_seed.py
-COPY scripts/__init__.py ./scripts/__init__.py
+RUN touch ./scripts/__init__.py
 
 # Run as non-root user
 RUN groupadd --system appuser \
