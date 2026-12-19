@@ -40,7 +40,7 @@ cd frontend && npm install && npm run dev
 # Console available at: http://localhost:5173
 ```
 
-> **Mode Distinction Note**: The interactive demo UI (`scripts/start_ui.py` or `uvicorn`) runs with `DEMO_MODE=true` and pre-seeded demonstration scenarios for immediate testing with preconfigured personas, whereas rigorous benchmark evaluation (`scripts/preflight.py` and `backend/evaluation/runner.py`) strictly enforces `DEMO_MODE=false` to validate production security and RBAC gates.
+> **Mode Distinction Note**: The interactive demo UI (`scripts/start_ui.py` or `uvicorn`) runs with `DEMO_MODE=true`, which seeds three scripted demonstration scenarios (`DEMO-CASE-001`..`003`) for immediate inspection with preconfigured personas. Live form submissions on `#/submit` (`POST /api/workflow/investigate`) still execute the real reasoning engine and require PostgreSQL with `pgvector`. Rigorous benchmark evaluation (`scripts/preflight.py` and `backend/evaluation/runner.py`) strictly enforces `DEMO_MODE=false` to validate production security and RBAC gates.
 
 ---
 
@@ -299,8 +299,9 @@ pip install -r requirements.txt
 # 3. Configure environment
 cp .env.example .env
 
-# Note: The interactive demo UI runs with DEMO_MODE=true and seeded scenarios for local exploration,
-# while rigorous benchmark evaluation strictly requires DEMO_MODE=false (default in production).
+# Note: Under DEMO_MODE=true, only DEMO-CASE-001..003 are scripted at startup; live form submissions
+# via POST /api/workflow/investigate still run the real engine and require PostgreSQL with pgvector.
+# Benchmark evaluation strictly requires DEMO_MODE=false (default in production).
 
 # 4. Ingest knowledge documents into pgvector
 python ingest_cli.py --source all
@@ -311,7 +312,7 @@ python -m uvicorn backend.api.main:app --port 8000
 Backend API will be available at `http://127.0.0.1:8000` (Swagger docs at `http://127.0.0.1:8000/docs`).
 
 > **Security Guardrail (`DEMO_MODE` & CORS)**:
-> The interactive demo UI (`scripts/start_ui.py`) runs with `DEMO_MODE=true` and seeded scenarios, whereas benchmark evaluation (`scripts/preflight.py` and `backend/evaluation/runner.py`) strictly requires `DEMO_MODE=false`. Never deploy with `DEMO_MODE=true`.
+> The interactive demo UI (`scripts/start_ui.py`) runs with `DEMO_MODE=true` and seeds three scripted cases (`DEMO-CASE-001`..`003`) at startup (live form submissions still require PostgreSQL/pgvector), whereas benchmark evaluation (`scripts/preflight.py` and `backend/evaluation/runner.py`) strictly requires `DEMO_MODE=false`. Never deploy with `DEMO_MODE=true`.
 > CORS origins are restricted via `CORS_ORIGINS` (default: `http://localhost:5173`).
 
 
