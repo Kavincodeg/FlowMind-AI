@@ -13,7 +13,6 @@ os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
 from typing import List, Union
 
 import numpy as np
-from sentence_transformers import SentenceTransformer
 
 from backend.retrieval.models import Chunk
 
@@ -43,6 +42,8 @@ class Embedder:
         self.model_name = model_name
         self.batch_size = batch_size
         logger.info("Loading embedding model: %s", model_name)
+        from sentence_transformers import SentenceTransformer
+
         self._model = SentenceTransformer(model_name, device=device)
         self.embedding_dim: int = self._model.get_sentence_embedding_dimension()
         logger.info(

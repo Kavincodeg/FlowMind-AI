@@ -845,13 +845,25 @@ async function renderHomePage(main, renderToken) {
 async function renderSubmitPage(main, renderToken) {
   const health = lastHealthData || await refreshHealthBadge();
   if (renderToken !== routeRenderCounter) return;
+  const liveDisabled = health && health.live_runs_enabled === false;
   const dbDown = !health || health.database !== "up";
   selectedPresetKey = "escalation";
   const esc = PRESET_SCENARIOS.escalation;
 
   main.innerHTML = `
     <div class="max-w-2xl mx-auto space-y-4">
-      ${dbDown ? `
+      ${liveDisabled ? `
+        <section id="submitLiveDisabledBanner" role="status" class="fm-card p-4 border-indigo-300 bg-indigo-50 text-indigo-950 fm-t-12 flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-start gap-2.5 flex-1">
+            ${iconSvg("shield", "w-5 h-5 text-indigo-700 shrink-0 mt-0.5")}
+            <div>
+              <strong class="block font-bold">Hosted Demo Mode</strong>
+              <span>Live runs are disabled on this hosted demo. Try the seeded examples.</span>
+            </div>
+          </div>
+          <a href="#/queue" class="fm-btn fm-btn-secondary shrink-0">Open queue</a>
+        </section>
+      ` : (dbDown ? `
         <section id="submitDbOfflineBanner" role="status" class="fm-card p-4 border-amber-400 bg-amber-50 text-amber-950 fm-t-12 flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-start gap-2.5 flex-1">
             ${iconSvg("alert", "w-5 h-5 text-amber-700 shrink-0 mt-0.5")}
@@ -862,7 +874,7 @@ async function renderSubmitPage(main, renderToken) {
           </div>
           <a href="#/queue" class="fm-btn fm-btn-secondary shrink-0">Open queue</a>
         </section>
-      ` : ""}
+      ` : "")}
 
       <section class="fm-card overflow-hidden">
         <div class="fm-card-header flex flex-wrap justify-between items-center gap-2">
@@ -1070,7 +1082,8 @@ async function submitInvestigation(event) {
   } catch (err) {
     loadingBanner?.classList.add("hidden");
     if (errBanner) {
-      errBanner.textContent = `Submission failed: ${err.message}`;
+      const isGuard = err.status === 503 && err.detail?.error === "LIVE_RUNS_DISABLED";
+      errBanner.textContent = isGuard ? err.message : `Submission failed: ${err.message}`;
       errBanner.classList.remove("hidden");
     }
     if (btn) {

@@ -4,11 +4,14 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PYTHONUTF8=1 \
     PIP_NO_CACHE_DIR=1 \
+    DEMO_MODE=true \
+    LLM_PROVIDER=mock \
+    DISABLE_LIVE_RUNS=true \
     PORT=8000
 
 WORKDIR /app
 
-# Install CPU-only runtime dependencies cleanly
+# Install slim runtime dependencies without the ML stack
 COPY requirements-deploy.txt ./
 RUN pip install --no-cache-dir -r requirements-deploy.txt
 

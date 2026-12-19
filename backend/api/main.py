@@ -55,10 +55,15 @@ class HealthResponse(BaseModel):
     version: str = "1.0.0"
     database: str  # "up" or "down"
     demo_mode: bool = False
+    live_runs_enabled: bool = True
 
 
 def _is_demo_mode() -> bool:
     return os.getenv("DEMO_MODE", "false").strip().lower() == "true"
+
+
+def _is_live_runs_enabled() -> bool:
+    return os.getenv("DISABLE_LIVE_RUNS", "").strip().lower() != "true"
 
 
 def _check_database() -> dict:
@@ -98,6 +103,7 @@ def health_check() -> HealthResponse:
         version="1.0.0",
         database=db_status["status"],
         demo_mode=_is_demo_mode(),
+        live_runs_enabled=_is_live_runs_enabled(),
     )
 
 

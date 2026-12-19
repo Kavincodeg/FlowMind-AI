@@ -53,6 +53,11 @@ def _is_demo_mode() -> bool:
     return os.getenv("DEMO_MODE", "false").strip().lower() == "true"
 
 
+def _is_live_runs_disabled() -> bool:
+    """Return True when DISABLE_LIVE_RUNS=true disables live investigations on hosted demos."""
+    return os.getenv("DISABLE_LIVE_RUNS", "").strip().lower() == "true"
+
+
 # ----------------------------------------------------------------------
 # 1. User & Persona Endpoints
 # ----------------------------------------------------------------------
@@ -204,6 +209,17 @@ def investigate_complaint(
       retrieval -> reasoning -> recommendation -> (abstention | auto-execute | pending approval)
     """
     check_not_system_admin(user)
+    if _is_live_runs_disabled():
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "error": "LIVE_RUNS_DISABLED",
+                "message": (
+                    "Live investigations are disabled on this hosted demo. "
+                    "Open one of the seeded examples from the queue instead."
+                ),
+            },
+        )
     try:
         instance = orchestrator.start_investigation(request, requester=user)
         return _format_workflow_response(instance)
