@@ -2038,10 +2038,10 @@ async function renderResultsPage(main, renderToken) {
                 <span class="fm-chip fm-chip-info uppercase tracking-wide">Post-Hoc Deviation Correction</span>
                 <span class="fm-chip fm-chip-neutral">Exploratory, post-hoc</span>
               </div>
-              <span class="font-mono text-indigo-900 font-bold fm-tabular">p = 0.0357 (Significant)</span>
+              <span class="font-mono text-indigo-900 font-bold fm-tabular">p = 0.0357 (exploratory, not corrected for multiple comparisons)</span>
             </div>
             <p class="text-slate-800 font-medium fm-tabular">System A (Pinned Prompt) achieved <strong>75.0% accuracy (36 / 48)</strong> vs System B at <strong>50.0% (24 / 48)</strong>.</p>
-            <p class="text-slate-700 fm-t-12">Plain-RAG with pinned DECISION line instruction outperformed FlowMind overall and on routine normal/multi-hop queries.</p>
+            <p class="text-slate-700 fm-t-12">Plain-RAG with pinned DECISION line instruction scored higher than FlowMind overall and on routine normal/multi-hop queries.</p>
           </div>
         </div>
       </section>
