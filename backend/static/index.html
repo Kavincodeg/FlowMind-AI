@@ -3,109 +3,119 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>FlowMind AI - Enterprise Workflow Agent</title>
-  <!-- Tailwind CSS (Vendored Locally, No CDN) -->
+  <title>FlowMind AI - Enterprise Governance Console</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 24 24'><rect width='24' height='24' rx='6' fill='%234f46e5'/><path d='M9 12l2 2 4-4m5.6-4A12 12 0 0112 2.9 12 12 0 013.4 6 12 12 0 003 9c0 5.6 3.8 10.3 9 11.6 5.2-1.3 9-6 9-11.6 0-1-.1-2-.4-3z' fill='none' stroke='%23ffffff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+  <!-- Tailwind CSS & Design Tokens (Vendored Locally, Zero-CDN) -->
   <script src="tailwind.js"></script>
-  <style>
-    :focus-visible {
-      outline: 2px solid #4f46e5;
-      outline-offset: 2px;
-    }
-    .chain-line::before {
-      content: '';
-      position: absolute;
-      top: 28px;
-      bottom: -16px;
-      left: 13px;
-      width: 2px;
-      background: #cbd5e1;
-      z-index: 0;
-    }
-    .chain-event:last-child .chain-line::before {
-      display: none;
-    }
-    @media print {
-      .no-print {
-        display: none !important;
-      }
-      body {
-        background: #ffffff !important;
-        color: #0f172a !important;
-      }
-      .print-card {
-        border: 1px solid #cbd5e1 !important;
-        box-shadow: none !important;
-      }
-    }
-  </style>
+  <link rel="stylesheet" href="/console.css">
 </head>
-<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col font-sans antialiased">
+<body class="min-h-screen flex flex-col antialiased">
+  <a href="#appMain" class="fm-skip-link no-print">Skip to main content</a>
 
   <!-- Shared Header Shell -->
-  <header class="bg-slate-900 text-white shadow-sm border-b border-slate-800 sticky top-0 z-50 no-print">
-    <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+  <header class="fm-header sticky top-0 z-50 no-print">
+    <div class="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
       <!-- Brand -->
-      <a href="#/home" class="flex items-center space-x-3 rounded-lg focus-visible:ring-2 focus-visible:ring-indigo-400">
-        <div class="h-9 w-9 bg-indigo-600 rounded-lg flex items-center justify-center font-bold text-white shrink-0">
+      <a href="#/home" class="flex items-center gap-3 rounded-lg py-0.5 text-white no-underline">
+        <span class="h-9 w-9 bg-indigo-600 rounded-lg flex items-center justify-center font-bold text-white shrink-0 shadow-sm">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
           </svg>
-        </div>
-        <div>
-          <span class="text-base sm:text-lg font-bold tracking-tight flex items-center flex-wrap gap-2">
+        </span>
+        <span class="block">
+          <span class="text-base sm:text-lg font-bold tracking-tight flex items-center flex-wrap gap-1.5">
             <span>FlowMind AI</span>
-            <span class="text-[11px] font-normal text-indigo-300 px-2 py-0.5 bg-indigo-950 rounded border border-indigo-800">Governance Console</span>
+            <span class="text-slate-300 font-normal text-sm" aria-hidden="true">&middot;</span>
+            <span class="text-slate-200 font-normal text-sm">Governance Console</span>
           </span>
-          <p class="text-[11px] text-slate-300 hidden sm:block">Evidence-Grounded Complaint Escalation &amp; RBAC Engine</p>
-        </div>
+          <span class="block text-[12px] text-slate-300 hidden sm:block">Evidence-Grounded Complaint Escalation &amp; RBAC Engine</span>
+        </span>
       </a>
 
       <!-- Primary Navigation -->
-      <nav aria-label="Primary navigation" class="flex items-center flex-wrap bg-slate-800 p-1 rounded-lg border border-slate-700 text-xs gap-1">
-        <a id="navHomeLink" href="#/home" data-route="home" class="px-3 py-1.5 rounded-md font-semibold transition text-slate-200 hover:text-white hover:bg-slate-700/60">Home</a>
-        <a id="navSubmitLink" href="#/submit" data-route="submit" class="px-3 py-1.5 rounded-md font-semibold transition text-slate-200 hover:text-white hover:bg-slate-700/60">New complaint</a>
-        <a id="navQueueLink" href="#/queue" data-route="queue" class="px-3 py-1.5 rounded-md font-semibold transition text-slate-200 hover:text-white hover:bg-slate-700/60">Queue</a>
-        <a id="tabResultsBtn" href="#/results" data-route="results" class="px-3 py-1.5 rounded-md font-semibold transition text-slate-200 hover:text-white hover:bg-slate-700/60">Results</a>
+      <nav aria-label="Primary navigation" class="flex items-center flex-wrap bg-slate-800/90 p-1 rounded-lg border border-slate-700 text-xs gap-1">
+        <a id="navHomeLink" href="#/home" data-route="home" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md font-semibold transition text-slate-200 hover:text-white hover:bg-slate-700/70">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-4 0a1 1 0 01-1-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 01-1 1h-2z"/>
+          </svg>
+          <span>Home</span>
+        </a>
+        <a id="navSubmitLink" href="#/submit" data-route="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md font-semibold transition text-slate-200 hover:text-white hover:bg-slate-700/70">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+          </svg>
+          <span>New complaint</span>
+        </a>
+        <a id="navQueueLink" href="#/queue" data-route="queue" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md font-semibold transition text-slate-200 hover:text-white hover:bg-slate-700/70">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h10"/>
+          </svg>
+          <span>Queue</span>
+        </a>
+        <a id="tabResultsBtn" href="#/results" data-route="results" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md font-semibold transition text-slate-200 hover:text-white hover:bg-slate-700/70">
+          <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+          </svg>
+          <span>Results</span>
+        </a>
       </nav>
 
       <!-- Active Persona & System Status -->
       <div class="flex flex-wrap items-center gap-2 text-xs">
-        <div class="flex items-center bg-slate-800 px-2.5 py-1.5 rounded-lg border border-slate-700">
-          <label for="personaSelector" class="text-slate-300 mr-2 font-medium whitespace-nowrap">Persona:</label>
-          <select id="personaSelector" aria-label="Active Persona" class="bg-slate-900 text-white font-medium rounded px-2 py-1 border border-slate-600 cursor-pointer max-w-[210px] sm:max-w-none">
+        <div class="flex items-center gap-2 bg-slate-800 px-2.5 py-1.5 rounded-lg border border-slate-700">
+          <span id="personaAvatar" class="h-6 w-6 rounded-full bg-indigo-600 text-white font-bold text-[11px] flex items-center justify-center shrink-0 fm-tabular" aria-hidden="true">MV</span>
+          <label for="personaSelector" class="sr-only">Active Persona</label>
+          <select id="personaSelector" aria-label="Active Persona" class="bg-slate-900 text-white font-medium rounded px-2 py-1 border border-slate-600 cursor-pointer max-w-[190px] sm:max-w-none">
             <option value="flowmind-agent-token-001" data-role="support_agent" data-name="Sarah Jenkins" data-userid="USR-001">Sarah Jenkins (Support Agent)</option>
-            <option value="flowmind-lead-token-002" data-role="team_lead" data-name="Marcus Vance" data-userid="USR-002" selected>Marcus Vance (Team Lead - L1)</option>
-            <option value="flowmind-mgr-token-003" data-role="team_manager" data-name="Elena Rostova" data-userid="USR-003">Elena Rostova (Team Manager - L2)</option>
-            <option value="flowmind-head-token-004" data-role="department_head" data-name="David Kim" data-userid="USR-004">David Kim (Department Head - L3)</option>
-            <option value="flowmind-exec-token-005" data-role="executive" data-name="Victoria Sterling" data-userid="USR-005">Victoria Sterling (Executive - L4)</option>
+            <option value="flowmind-lead-token-002" data-role="team_lead" data-name="Marcus Vance" data-userid="USR-002" selected>Marcus Vance (Team Lead, L1)</option>
+            <option value="flowmind-mgr-token-003" data-role="team_manager" data-name="Elena Rostova" data-userid="USR-003">Elena Rostova (Team Manager, L2)</option>
+            <option value="flowmind-head-token-004" data-role="department_head" data-name="David Kim" data-userid="USR-004">David Kim (Department Head, L3)</option>
+            <option value="flowmind-exec-token-005" data-role="executive" data-name="Victoria Sterling" data-userid="USR-005">Victoria Sterling (Executive, L4)</option>
             <option value="flowmind-finance-token-006" data-role="finance_reviewer" data-name="Liam Patel" data-userid="USR-006">Liam Patel (Finance Reviewer)</option>
             <option value="flowmind-vpfin-token-007" data-role="vp_finance" data-name="Sophia Zhao" data-userid="USR-007">Sophia Zhao (VP Finance)</option>
-            <option value="flowmind-admin-token-008" data-role="system_admin" data-name="Alex Chen" data-userid="USR-008">Alex Chen (System Admin - Blocked)</option>
+            <option value="flowmind-admin-token-008" data-role="system_admin" data-name="Alex Chen" data-userid="USR-008">Alex Chen (System Admin)</option>
           </select>
+          <span id="personaRoleChip" class="hidden md:inline-flex items-center px-2 py-0.5 rounded bg-slate-900 text-indigo-200 border border-slate-600 font-semibold text-[11px] whitespace-nowrap">Team Lead, L1</span>
         </div>
-        <div id="healthBadge" class="bg-slate-800 text-slate-200 border border-slate-700 px-2.5 py-1.5 rounded-lg flex items-center" aria-live="polite">
-          <span id="healthDot" class="h-2 w-2 rounded-full bg-slate-400 mr-1.5"></span>
-          <span id="healthText">Checking...</span>
+
+        <div id="healthPopoverWrap" class="fm-popover-wrap" data-open="false">
+          <button id="healthBadge" type="button" aria-expanded="false" aria-describedby="healthTooltip" aria-live="polite" onclick="toggleHealthPopover()" class="bg-slate-800 text-slate-200 border border-slate-700 px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 text-xs font-medium cursor-pointer hover:border-slate-500">
+            <span id="healthDot" class="h-2 w-2 rounded-full bg-slate-400 shrink-0" aria-hidden="true"></span>
+            <span id="healthText">Checking...</span>
+            <svg class="w-3.5 h-3.5 text-slate-300 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M12 20a8 8 0 100-16 8 8 0 000 16z"/>
+            </svg>
+          </button>
+          <div id="healthTooltip" role="tooltip" class="fm-popover-panel">
+            <p class="font-semibold text-slate-900 mb-1">Database Status Details</p>
+            <p class="text-slate-700">Seeded examples work without the database. Live runs need PostgreSQL with pgvector (<span class="font-mono text-slate-900">docker-compose up -d</span>).</p>
+          </div>
         </div>
       </div>
     </div>
   </header>
 
-  <!-- Breadcrumb Bar -->
-  <div class="bg-white border-b border-slate-200 no-print">
-    <nav id="breadcrumbBar" aria-label="Breadcrumb" class="max-w-7xl mx-auto px-4 py-2 text-xs text-slate-600 flex flex-wrap items-center gap-1.5">
+  <!-- Breadcrumb Bar (hidden on #/home) -->
+  <div id="breadcrumbWrapper" class="bg-white border-b border-slate-200 no-print hidden">
+    <nav id="breadcrumbBar" aria-label="Breadcrumb" class="max-w-7xl mx-auto px-4 py-2 text-xs text-slate-700 flex flex-wrap items-center gap-1.5">
       <a href="#/home" class="text-indigo-700 hover:underline font-medium">Home</a>
     </nav>
   </div>
 
+  <!-- Route Announcer -->
+  <div id="routeLiveRegion" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
   <!-- Routed Page Container -->
-  <main id="appMain" class="max-w-7xl mx-auto px-4 py-6 flex-1 w-full">
-    <div class="bg-white rounded-xl border border-slate-200 p-8 text-center text-xs text-slate-500">
+  <main id="appMain" tabindex="-1" class="max-w-7xl mx-auto px-4 py-6 flex-1 w-full">
+    <div class="fm-card p-8 text-center text-xs text-slate-700">
       Loading governance console...
     </div>
   </main>
 
-  <footer class="bg-slate-900 text-slate-400 text-xs py-3 border-t border-slate-800 no-print">
+  <!-- Toast Notifications -->
+  <div id="toastRegion" class="fm-toast-region no-print" aria-live="polite" aria-atomic="true"></div>
+
+  <footer class="bg-slate-900 text-slate-300 text-xs py-3 border-t border-slate-800 no-print">
     <div class="max-w-7xl mx-auto px-4 flex flex-wrap justify-between items-center gap-2">
       <span>FlowMind AI &bull; Local Governance Console</span>
       <span>SHA-256 Audit Chain &bull; RBAC Approval Gate &bull; Evidence Grounding</span>
