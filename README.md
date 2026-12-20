@@ -5,6 +5,10 @@
 
 FlowMind AI investigates customer complaints, retrieves grounded evidence from past tickets and enterprise policies, performs structured multi-step reasoning, enforces strict Role-Based Access Control (RBAC) and human approval gates, dispatches actions through enterprise connectors, and maintains a genuine SHA-256 tamper-evident audit hash chain.
 
+**Live Hosted Demo**: [https://flowmind-ai-demo.onrender.com](https://flowmind-ai-demo.onrender.com)
+- Seeded demo running on Render's free tier: first load can take about a minute after spin-down, state resets on restart, and live runs are disabled (`DISABLE_LIVE_RUNS=true`).
+- **Demo Accounts** *(see [Login & Authentication Modes](#4-login--authentication-modes-auth_mode))*: `sarah.jenkins` (`support_agent`), `marcus.vance` (`team_lead`), `elena.rostova` (`team_manager`), `david.kim` (`department_head`), `victoria.sterling` (`executive`), `liam.patel` (`finance_reviewer`), `sophia.zhao` (`vp_finance`), `alex.chen` (`system_admin`) with password `FlowMind-Demo-2026`.
+
 ---
 
 ## Quick Start

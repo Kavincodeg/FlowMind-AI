@@ -1007,7 +1007,7 @@ async function renderSubmitPage(main, renderToken) {
             ${iconSvg("shield", "w-5 h-5 text-indigo-700 shrink-0 mt-0.5")}
             <div>
               <strong class="block font-bold">Hosted Demo Mode</strong>
-              <span>Live runs are disabled on this hosted demo. Try the seeded examples.</span>
+              <span>Live runs are disabled on this hosted demo. Try the seeded examples instead.</span>
             </div>
           </div>
           <a href="#/queue" class="fm-btn fm-btn-secondary shrink-0">Open queue</a>
