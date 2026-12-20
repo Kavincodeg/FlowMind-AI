@@ -13,5 +13,9 @@ services:
         value: "mock"
       - key: DISABLE_LIVE_RUNS
         value: "true"
+      - key: AUTH_MODE
+        value: "login"
+      - key: SESSION_SECRET
+        generateValue: true
       - key: PYTHONUTF8
         value: "1"

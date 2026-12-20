@@ -24,6 +24,9 @@ This guide deploys the **FlowMind AI Governance Console** on Render's **Free** t
    - `DEMO_MODE` = `true`
    - `LLM_PROVIDER` = `mock`
    - `DISABLE_LIVE_RUNS` = `true`
+   - `AUTH_MODE` = `login`
+   - `SESSION_SECRET` = generated automatically in `render.yaml` (`generateValue: true`); set a strong random value manually if deploying outside Blueprint
+   - `DEMO_LOGIN_PASSWORD` = *(optional)* overrides the default demo password (`FlowMind-Demo-2026`); set this for any private/non-public deployment
    - `PYTHONUTF8` = `1`
    - *(Render injects `PORT` dynamically; `Dockerfile` runs `uvicorn backend.api.main:app --host 0.0.0.0 --port ${PORT:-8000}`.)*
 4. **Verify Health After Deploy**:

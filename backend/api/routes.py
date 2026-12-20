@@ -8,13 +8,19 @@ from __future__ import annotations
 import logging
 import os
 from typing import Any, Dict, List, Optional
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
 
 from backend.audit.chain import verify_event_chain
 from backend.audit.service import AuditService, get_audit_service
 from backend.orchestrator.models import ApprovalSubmission, WorkflowInstance
 from backend.orchestrator.orchestrator import WorkflowOrchestrator, get_orchestrator
 from backend.reasoning.models import ComplaintInvestigationRequest
+from backend.security.accounts import (
+    authenticate_user,
+    create_session_token,
+    get_auth_mode,
+    login_limiter,
+)
 from backend.security.auth import get_current_user
 from backend.security.models import PRECONFIGURED_PERSONAS, UserContext, UserRole
 from backend.security.rbac import RBACPermissionDeniedError
@@ -35,6 +41,8 @@ from backend.api.models import (
     CurrentUserResponse,
     DemonstrationScenarioResponse,
     KnowledgeSearchResponse,
+    LoginRequest,
+    LoginResponse,
     PersonaResponse,
     PolicyDocumentResponse,
     SecurityMatrixResponse,
@@ -75,10 +83,10 @@ def list_personas() -> List[Dict[str, Any]]:
     off (the default) it returns 404, because exposing tokens in a production
     environment would be a security vulnerability.
     """
-    if not _is_demo_mode():
+    if not _is_demo_mode() or get_auth_mode() == "login":
         raise HTTPException(
             status_code=404,
-            detail="Persona tokens are only available in DEMO_MODE. Set DEMO_MODE=true to enable.",
+            detail="Persona tokens are only available in DEMO_MODE when AUTH_MODE is 'persona'.",
         )
     return [
         {
@@ -90,6 +98,75 @@ def list_personas() -> List[Dict[str, Any]]:
         }
         for p in PRECONFIGURED_PERSONAS.values()
     ]
+
+
+@router.post(
+    "/auth/login",
+    response_model=LoginResponse,
+    summary="Sign in with username and password (AUTH_MODE=login only)",
+)
+def auth_login(payload: LoginRequest, request: Request) -> Dict[str, Any]:
+    """Authenticate a seeded account and issue an HMAC-SHA256 signed session token."""
+    if get_auth_mode() != "login":
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Login is disabled because AUTH_MODE is set to 'persona'.",
+        )
+
+    client_ip = request.client.host if request.client else "unknown"
+    if login_limiter.is_locked(payload.username, client_ip):
+        raise HTTPException(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            detail="Too many failed login attempts. Account locked for 15 minutes; please try again later.",
+        )
+
+    auth_result = authenticate_user(payload.username, payload.password)
+    if auth_result is None:
+        login_limiter.record_failure(payload.username, client_ip)
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid username or password",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+    _, user = auth_result
+    login_limiter.reset(payload.username, client_ip)
+    token, expires_at = create_session_token(user)
+    return {
+        "token": token,
+        "expires_at": expires_at,
+        "user": {
+            "user_id": user.user_id,
+            "name": user.name,
+            "role": user.role.value,
+            "department": user.department,
+        },
+    }
+
+
+@router.get(
+    "/auth/me",
+    response_model=CurrentUserResponse,
+    summary="Get currently authenticated session user",
+)
+def auth_me(user: UserContext = Depends(get_current_user)) -> Dict[str, Any]:
+    """Return identity information for the authenticated Bearer session token."""
+    return {
+        "user_id": user.user_id,
+        "name": user.name,
+        "role": user.role.value,
+        "department": user.department,
+    }
+
+
+@router.post(
+    "/auth/logout",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Sign out (stateless; client discards session token)",
+)
+def auth_logout() -> Response:
+    """Stateless logout endpoint; client clears stored session token."""
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 @router.get(

@@ -42,6 +42,16 @@ cd frontend && npm install && npm run dev
 
 > **Mode Distinction Note**: The interactive demo UI (`scripts/start_ui.py` or `uvicorn`) runs with `DEMO_MODE=true`, which seeds three scripted demonstration scenarios (`DEMO-CASE-001`..`003`) for immediate inspection with preconfigured personas. Live form submissions on `#/submit` (`POST /api/workflow/investigate`) still execute the real reasoning engine and require PostgreSQL with `pgvector`. Rigorous benchmark evaluation (`scripts/preflight.py` and `backend/evaluation/runner.py`) strictly enforces `DEMO_MODE=false` to validate production security and RBAC gates.
 
+### 4. Login & Authentication Modes (`AUTH_MODE`)
+- **Two Modes**:
+  - `AUTH_MODE=persona` *(default when unset)*: Header persona selector using local demo bearer tokens (`DEMO_MODE=true`).
+  - `AUTH_MODE=login` *(hosted/real session mode)*: Rejects preset demo tokens (`401`), hides the persona selector, requires sign-in on `#/login` via `POST /api/auth/login`, and uses stateless 8-hour HMAC-SHA256 bearer tokens with brute-force lockout (5 failures -> 15 min `429`).
+- **Running Each Locally**:
+  - Persona mode: `$env:DEMO_MODE="true"; $env:LLM_PROVIDER="mock"; python scripts/start_ui.py`
+  - Login mode: `$env:DEMO_MODE="true"; $env:LLM_PROVIDER="mock"; $env:AUTH_MODE="login"; $env:SESSION_SECRET="<random-secret>"; python -m uvicorn backend.api.main:app --host 127.0.0.1 --port 8000`
+- **Demo Accounts (`AUTH_MODE=login`)**: `sarah.jenkins` (`support_agent`), `marcus.vance` (`team_lead`), `elena.rostova` (`team_manager`), `david.kim` (`department_head`), `victoria.sterling` (`executive`), `liam.patel` (`finance_reviewer`), `sophia.zhao` (`vp_finance`), `alex.chen` (`system_admin`) with default password `FlowMind-Demo-2026`.
+- **Security Note**: The default demo password is public by design for open inspection; real deployments must set strong `DEMO_LOGIN_PASSWORD` and `SESSION_SECRET` environment variables.
+
 ---
 
 ## System Architecture

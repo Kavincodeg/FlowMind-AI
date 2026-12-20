@@ -6,18 +6,20 @@ from __future__ import annotations
 import os
 from contextlib import asynccontextmanager
 from dotenv import load_dotenv
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 
 load_dotenv()
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
 from backend.api.routes import router as workflow_router
+from backend.security.accounts import get_auth_mode, log_login_mode_startup_warnings
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Lifespan context manager: seed initial completed demo audit records and workflows on startup."""
+    log_login_mode_startup_warnings()
     try:
         from scripts.demo_seed import seed_demo_scenarios
         seed_demo_scenarios()
@@ -49,6 +51,16 @@ app.add_middleware(
 app.include_router(workflow_router)
 
 
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    """Attach standard browser hardening headers to all responses."""
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    return response
+
+
 class HealthResponse(BaseModel):
     status: str
     service: str = "FlowMind AI"
@@ -56,6 +68,7 @@ class HealthResponse(BaseModel):
     database: str  # "up" or "down"
     demo_mode: bool = False
     live_runs_enabled: bool = True
+    auth_mode: str = "persona"
 
 
 def _is_demo_mode() -> bool:
@@ -104,6 +117,7 @@ def health_check() -> HealthResponse:
         database=db_status["status"],
         demo_mode=_is_demo_mode(),
         live_runs_enabled=_is_live_runs_enabled(),
+        auth_mode=get_auth_mode(),
     )
 
 

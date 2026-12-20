@@ -1,4 +1,4 @@
-﻿"""
+"""
 FlowMind AI - Authentication & Identity Resolution (Phase 3)
 Resolves user identities server-side from bearer session tokens.
 CRITICAL TRUST BOUNDARY: Client request bodies can NEVER specify or override
@@ -18,6 +18,7 @@ from typing import Optional
 from fastapi import Header, HTTPException, Security, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
+from backend.security.accounts import get_auth_mode, verify_session_token
 from backend.security.models import PRECONFIGURED_PERSONAS, UserContext, UserRole
 
 logger = logging.getLogger(__name__)
@@ -44,6 +45,9 @@ def resolve_user_from_token(token: Optional[str]) -> Optional[UserContext]:
     cleaned_token = token.strip()
     if cleaned_token.lower().startswith("bearer "):
         cleaned_token = cleaned_token[7:].strip()
+
+    if get_auth_mode() == "login":
+        return verify_session_token(cleaned_token)
 
     user = PRECONFIGURED_PERSONAS.get(cleaned_token)
     if user is not None and not _is_demo_mode():

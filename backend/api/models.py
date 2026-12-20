@@ -28,6 +28,19 @@ class CurrentUserResponse(BaseModel):
     department: str
 
 
+class LoginRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    username: str
+    password: str
+
+
+class LoginResponse(BaseModel):
+    model_config = ConfigDict(extra="ignore")
+    token: str
+    expires_at: int
+    user: CurrentUserResponse
+
+
 class DemonstrationScenarioResponse(BaseModel):
     model_config = ConfigDict(extra="ignore")
     id: str

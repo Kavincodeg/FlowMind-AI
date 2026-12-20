@@ -18,6 +18,16 @@ python scripts/start_ui.py
 
 *(Alternatively, run `python scripts/demo_seed.py` standalone to seed the orchestrator and verify audit hash chains in the terminal without starting the web server).*
 
+### Login Modes (`AUTH_MODE`)
+- **Persona mode (`AUTH_MODE=persona`, default when unset)**: Interactive header persona dropdown (`#personaSelector`) using `DEMO_MODE=true` tokens (`python scripts/start_ui.py`).
+- **Login mode (`AUTH_MODE=login`)**: Rejects preset demo tokens (`401`), hides `#personaSelector`, requires `#/login` (`POST /api/auth/login`) with 8-hour HMAC-SHA256 tokens and 5-attempt lockout:
+  ```bash
+  DEMO_MODE=true LLM_PROVIDER=mock AUTH_MODE=login SESSION_SECRET=<random-secret> \
+    python -m uvicorn backend.api.main:app --host 127.0.0.1 --port 8000
+  ```
+- **Demo Usernames & Password**: `sarah.jenkins` (Support Agent), `marcus.vance` (Team Lead), `elena.rostova` (Team Manager), `david.kim` (Department Head), `victoria.sterling` (Executive), `liam.patel` (Finance Reviewer), `sophia.zhao` (VP Finance), `alex.chen` (System Admin); default password `FlowMind-Demo-2026`.
+- **Security Disclosure**: The default demo password is public by design so visitors can test the hosted demo; real deployments must override `DEMO_LOGIN_PASSWORD` and `SESSION_SECRET`.
+
 ---
 
 ## 2. The 3 Demonstration Scenarios

@@ -109,8 +109,24 @@ const ACTION_LABELS = {
   NO_ACTION: "No action"
 };
 
+const DEMO_ACCOUNTS = [
+  { username: "sarah.jenkins", name: "Sarah Jenkins", role: "support_agent", note: "Opens cases; refunds up to $50" },
+  { username: "marcus.vance", name: "Marcus Vance", role: "team_lead", note: "Refunds up to $200, L1 escalations" },
+  { username: "elena.rostova", name: "Elena Rostova", role: "team_manager", note: "Refunds up to $500 (approves DEMO-CASE-002), L2" },
+  { username: "david.kim", name: "David Kim", role: "department_head", note: "Refunds up to $500, L3 escalations" },
+  { username: "victoria.sterling", name: "Victoria Sterling", role: "executive", note: "Refunds up to $500, L4 break-glass" },
+  { username: "liam.patel", name: "Liam Patel", role: "finance_reviewer", note: "Finance refunds $51-$1,000" },
+  { username: "sophia.zhao", name: "Sophia Zhao", role: "vp_finance", note: "Unlimited finance refunds" },
+  { username: "alex.chen", name: "Alex Chen", role: "system_admin", note: "IT Admin (no case/approval access)" }
+];
+const DEFAULT_DEMO_PASSWORD_DISPLAY = "FlowMind-Demo-2026";
+const AUTH_TOKEN_KEY = "flowmind_auth_token";
+const AUTH_USER_KEY = "flowmind_auth_user";
+
 let cachedResultsData = null;
 let lastHealthData = null;
+let pendingRedirectHash = null;
+let loginNoticeMessage = "";
 let selectedPresetKey = "escalation";
 let queueFiltersState = {
   status: "ALL",
@@ -183,7 +199,92 @@ function formatActionLabel(wf) {
   return { label, raw };
 }
 
+function isLoginMode() {
+  return Boolean(lastHealthData && lastHealthData.auth_mode === "login");
+}
+
+function getAuthSession() {
+  const token = sessionStorage.getItem(AUTH_TOKEN_KEY) || "";
+  const rawUser = sessionStorage.getItem(AUTH_USER_KEY);
+  let user = null;
+  if (rawUser) {
+    try {
+      user = JSON.parse(rawUser);
+    } catch {
+      user = null;
+    }
+  }
+  return { token, user };
+}
+
+function setAuthSession(token, user) {
+  sessionStorage.setItem(AUTH_TOKEN_KEY, token);
+  sessionStorage.setItem(AUTH_USER_KEY, JSON.stringify(user));
+}
+
+function clearAuthSession() {
+  sessionStorage.removeItem(AUTH_TOKEN_KEY);
+  sessionStorage.removeItem(AUTH_USER_KEY);
+}
+
+function syncAuthHeaderChrome() {
+  const loginMode = isLoginMode();
+  const pickerBox = document.getElementById("personaPickerBox");
+  const signedInBox = document.getElementById("signedInUserBox");
+  const nav = document.querySelector('header nav[aria-label="Primary navigation"]');
+  const sess = getAuthSession();
+  const signedIn = Boolean(sess.token && sess.user);
+
+  if (pickerBox) pickerBox.classList.toggle("hidden", loginMode);
+  if (signedInBox) {
+    signedInBox.classList.toggle("hidden", !(loginMode && signedIn));
+    if (loginMode && signedIn) {
+      const av = document.getElementById("signedInAvatar");
+      const nm = document.getElementById("signedInName");
+      const rc = document.getElementById("signedInRoleChip");
+      if (av) av.textContent = getPersonaInitials(sess.user.name);
+      if (nm) nm.textContent = sess.user.name;
+      if (rc) rc.textContent = roleDisplay(sess.user.role);
+    }
+  }
+  if (nav) {
+    nav.classList.toggle("hidden", loginMode && !signedIn);
+  }
+  updatePersonaHeader();
+}
+
+async function signOut() {
+  const token = sessionStorage.getItem(AUTH_TOKEN_KEY);
+  if (token) {
+    try {
+      await fetch("/api/auth/logout", {
+        method: "POST",
+        headers: { "Authorization": `Bearer ${token}` }
+      });
+    } catch {
+      // Stateless logout proceeds even if offline
+    }
+  }
+  clearAuthSession();
+  pendingRedirectHash = null;
+  loginNoticeMessage = "";
+  syncAuthHeaderChrome();
+  window.location.hash = "#/login";
+}
+
 function getActivePersona() {
+  if (isLoginMode()) {
+    const sess = getAuthSession();
+    if (sess.token && sess.user) {
+      return {
+        token: sess.token,
+        role: sess.user.role,
+        name: sess.user.name,
+        userId: sess.user.user_id
+      };
+    }
+    return { token: "", role: "support_agent", name: "Signed out", userId: "" };
+  }
   const sel = document.getElementById("personaSelector");
   if (!sel || sel.selectedIndex < 0) {
     return {
@@ -361,12 +462,25 @@ function showToast(message, variant = "ok") {
 }
 
 async function apiFetchJson(path, options = {}) {
-  const headers = Object.assign(
-    { "Authorization": `Bearer ${getActiveToken()}` },
-    options.headers || {}
-  );
+  const tok = getActiveToken();
+  const baseHeaders = tok ? { "Authorization": `Bearer ${tok}` } : {};
+  const headers = Object.assign(baseHeaders, options.headers || {});
   const res = await fetch(path, Object.assign({}, options, { headers }));
   if (!res.ok) {
+    if (res.status === 401 && isLoginMode() && path !== "/api/auth/login") {
+      clearAuthSession();
+      const curHash = window.location.hash || "";
+      if (curHash && curHash !== "#/login" && curHash !== "#/" && curHash !== "#") {
+        pendingRedirectHash = curHash;
+      }
+      loginNoticeMessage = "Session expired, please sign in again";
+      syncAuthHeaderChrome();
+      if (window.location.hash !== "#/login") {
+        window.location.hash = "#/login";
+      } else {
+        handleRoute();
+      }
+    }
     let errDetail = null;
     try {
       const data = await res.json();
@@ -443,6 +557,9 @@ function parseHashRoute() {
   const params = new URLSearchParams(queryPart || "");
   const segments = pathPart.split("/").filter(Boolean);
 
+  if (segments.length === 1 && segments[0] === "login") {
+    return { view: "login", nav: "login" };
+  }
   if (segments.length === 1 && segments[0] === "home") {
     return { view: "home", nav: "home" };
   }
@@ -482,7 +599,7 @@ function updateNavAndBreadcrumbs(route) {
   const bc = document.getElementById("breadcrumbBar");
   if (!bc || !wrapper) return;
 
-  if (route.view === "home") {
+  if (route.view === "home" || route.view === "login") {
     wrapper.classList.add("hidden");
     return;
   }
@@ -533,8 +650,34 @@ function announceAndFocusHeading(main) {
 }
 
 async function handleRoute() {
+  if (!lastHealthData) {
+    await refreshHealthBadge();
+  }
+  syncAuthHeaderChrome();
+
   const route = parseHashRoute();
   if (route.view === "redirect_home") {
+    window.location.replace(isLoginMode() && !getActiveToken() ? "#/login" : "#/home");
+    return;
+  }
+
+  if (isLoginMode()) {
+    const hasSession = Boolean(getActiveToken() && getAuthSession().user);
+    if (!hasSession && route.view !== "login") {
+      const raw = window.location.hash || "";
+      if (raw && raw !== "#/login" && raw !== "#/" && raw !== "#") {
+        pendingRedirectHash = raw;
+      }
+      window.location.replace("#/login");
+      return;
+    }
+    if (hasSession && route.view === "login") {
+      const target = pendingRedirectHash || "#/home";
+      pendingRedirectHash = null;
+      window.location.replace(target);
+      return;
+    }
+  } else if (route.view === "login") {
     window.location.replace("#/home");
     return;
   }
@@ -544,7 +687,9 @@ async function handleRoute() {
   const main = document.getElementById("appMain");
   if (!main) return;
 
-  if (route.view === "home") {
+  if (route.view === "login") {
+    renderLoginPage(main);
+  } else if (route.view === "home") {
     await renderHomePage(main, renderToken);
   } else if (route.view === "submit") {
     await renderSubmitPage(main, renderToken);
@@ -660,7 +805,9 @@ async function renderHomePage(main, renderToken) {
             <span>${escapeHtml(loadError.message)}</span>
           </div>
           ${isSystemAdminDenied
-            ? `<button type="button" onclick="switchPersona('flowmind-mgr-token-003')" class="fm-btn fm-btn-secondary">Switch to Team Manager</button>`
+            ? (isLoginMode()
+              ? `<button type="button" onclick="signOut()" class="fm-btn fm-btn-secondary">Sign in as another user</button>`
+              : `<button type="button" onclick="switchPersona('flowmind-mgr-token-003')" class="fm-btn fm-btn-secondary">Switch to Team Manager</button>`)
             : `<button type="button" onclick="handleRoute()" class="fm-btn fm-btn-secondary">Retry</button>`}
         </div>
       ` : `
@@ -755,7 +902,9 @@ async function renderHomePage(main, renderToken) {
                       </div>
                     </div>
                     <div class="flex flex-wrap items-center gap-2 shrink-0">
-                      ${showQuickSwitch ? `<button type="button" onclick="switchPersona('flowmind-mgr-token-003')" class="fm-btn fm-btn-secondary">Switch to Team Manager</button>` : ""}
+                      ${showQuickSwitch ? (isLoginMode()
+                        ? `<button type="button" onclick="signOut()" class="fm-btn fm-btn-secondary">Sign in as Team Manager</button>`
+                        : `<button type="button" onclick="switchPersona('flowmind-mgr-token-003')" class="fm-btn fm-btn-secondary">Switch to Team Manager</button>`) : ""}
                       <a href="${targetHash}" class="fm-btn fm-btn-primary">
                         ${isFailed ? "Inspect failure" : (elig.canAct ? "Review approval" : "View approval gate")}
                       </a>
@@ -1281,7 +1430,9 @@ async function loadWorkflows(expectedToken = null) {
           <span>${isAdminDenied ? "System Administrators manage configuration only and cannot view case queues or approve actions." : escapeHtml(err.message)}</span>
         </div>
         ${isAdminDenied
-          ? `<button type="button" onclick="switchPersona('flowmind-mgr-token-003')" class="fm-btn fm-btn-secondary">Switch to Team Manager</button>`
+          ? (isLoginMode()
+            ? `<button type="button" onclick="signOut()" class="fm-btn fm-btn-secondary">Sign in as another user</button>`
+            : `<button type="button" onclick="switchPersona('flowmind-mgr-token-003')" class="fm-btn fm-btn-secondary">Switch to Team Manager</button>`)
           : `<button type="button" onclick="loadWorkflows()" class="fm-btn fm-btn-secondary">Retry</button>`}
       </div>
     `;
@@ -1805,7 +1956,7 @@ function buildCaseApprovalHtml(wf) {
             <div class="p-3 rounded-lg bg-amber-50 border border-amber-300 text-amber-950 space-y-1" role="status">
               <strong class="block">Active persona cannot approve this case</strong>
               <span>${escapeHtml(elig.reason)}</span>
-              <span class="block text-amber-900">Switch the Persona selector in the header to one of: <strong>${escapeHtml(eligibleText)}</strong>.</span>
+              <span class="block text-amber-900">${isLoginMode() ? "Sign in as one of:" : "Switch the Persona selector in the header to one of:"} <strong>${escapeHtml(eligibleText)}</strong>.</span>
             </div>
           `}
 
@@ -2383,6 +2534,157 @@ function renderResultsTables(data) {
 }
 
 // ----------------------------------------------------------------------
+// Page 0: #/login ("Sign in" — AUTH_MODE=login only)
+// ----------------------------------------------------------------------
+function renderLoginPage(main) {
+  const errBannerText = loginNoticeMessage || "";
+  main.innerHTML = `
+    <div class="max-w-4xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <section class="lg:col-span-5 fm-card overflow-hidden">
+        <div class="fm-card-header">
+          <h1 class="fm-t-16 font-bold text-slate-900">Sign in to FlowMind AI</h1>
+          <p class="fm-t-12 text-slate-700 mt-0.5">Session authentication enabled (<span class="font-mono">AUTH_MODE=login</span>).</p>
+        </div>
+
+        <form id="loginForm" onsubmit="submitLogin(event)" class="p-5 space-y-4 fm-t-12">
+          <div id="loginErrorBanner" class="${errBannerText ? "" : "hidden "}p-3 rounded-lg bg-rose-50 border border-rose-300 text-rose-950 font-medium" role="alert">
+            ${escapeHtml(errBannerText)}
+          </div>
+
+          <div>
+            <label for="loginUsername" class="block font-semibold text-slate-800 mb-1">Username</label>
+            <input id="loginUsername" name="username" type="text" autocomplete="username" required placeholder="e.g. marcus.vance" class="fm-field">
+          </div>
+
+          <div>
+            <label for="loginPassword" class="block font-semibold text-slate-800 mb-1">Password</label>
+            <div class="flex items-center gap-2">
+              <input id="loginPassword" name="password" type="password" autocomplete="current-password" required placeholder="Enter password" class="fm-field flex-1">
+              <button id="btnTogglePassword" type="button" aria-pressed="false" onclick="togglePasswordVisibility()" class="fm-btn fm-btn-secondary shrink-0">
+                Show
+              </button>
+            </div>
+          </div>
+
+          <button id="btnSignIn" type="submit" class="fm-btn fm-btn-primary w-full">
+            Sign in
+          </button>
+        </form>
+      </section>
+
+      <section class="lg:col-span-7 fm-card overflow-hidden">
+        <div class="fm-card-header flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="fm-t-14 font-bold text-slate-900">Demo accounts</h2>
+            <p class="fm-t-12 text-slate-700 mt-0.5">Public demo password: <code class="font-mono font-bold text-slate-900 bg-white px-1.5 py-0.5 rounded border border-slate-300">${escapeHtml(DEFAULT_DEMO_PASSWORD_DISPLAY)}</code></p>
+          </div>
+          <span class="fm-chip fm-chip-info">8 seeded roles</span>
+        </div>
+
+        <div class="divide-y divide-slate-200 fm-t-12">
+          ${DEMO_ACCOUNTS.map(acct => `
+            <div class="p-3.5 flex flex-wrap items-center justify-between gap-2 hover:bg-slate-50">
+              <div class="min-w-0 flex-1 space-y-0.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-mono font-bold text-slate-900">${escapeHtml(acct.username)}</span>
+                  <span class="fm-chip fm-chip-neutral">${escapeHtml(roleDisplay(acct.role))}</span>
+                </div>
+                <p class="text-slate-700">${escapeHtml(acct.name)} &mdash; ${escapeHtml(acct.note)}</p>
+              </div>
+              <button type="button" onclick="fillDemoAccount('${escapeHtml(acct.username)}')" class="fm-btn fm-btn-secondary shrink-0">
+                Use this account
+              </button>
+            </div>
+          `).join("")}
+        </div>
+      </section>
+    </div>
+  `;
+}
+
+function togglePasswordVisibility() {
+  const input = document.getElementById("loginPassword");
+  const btn = document.getElementById("btnTogglePassword");
+  if (!input || !btn) return;
+  const showing = input.type === "text";
+  input.type = showing ? "password" : "text";
+  btn.textContent = showing ? "Show" : "Hide";
+  btn.setAttribute("aria-pressed", showing ? "false" : "true");
+}
+
+function fillDemoAccount(username) {
+  const uEl = document.getElementById("loginUsername");
+  const pEl = document.getElementById("loginPassword");
+  if (uEl) uEl.value = username;
+  if (pEl) pEl.value = DEFAULT_DEMO_PASSWORD_DISPLAY;
+  document.getElementById("loginErrorBanner")?.classList.add("hidden");
+  document.getElementById("btnSignIn")?.focus();
+}
+
+async function submitLogin(event) {
+  if (event) event.preventDefault();
+  const uEl = document.getElementById("loginUsername");
+  const pEl = document.getElementById("loginPassword");
+  const btn = document.getElementById("btnSignIn");
+  const errBanner = document.getElementById("loginErrorBanner");
+
+  const username = (uEl?.value || "").trim();
+  const password = pEl?.value || "";
+  if (!username || !password) {
+    if (errBanner) {
+      errBanner.textContent = "Please enter both username and password.";
+      errBanner.classList.remove("hidden");
+    }
+    return;
+  }
+
+  errBanner?.classList.add("hidden");
+  loginNoticeMessage = "";
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = `<svg class="w-4 h-4 fm-spin shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">${iconSvg("spinner").match(/<path.*\/>/)[0]}</svg><span>Signing in...</span>`;
+  }
+
+  try {
+    const res = await fetch("/api/auth/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, password })
+    });
+    if (!res.ok) {
+      let msg = `Sign in failed (HTTP ${res.status})`;
+      try {
+        const body = await res.json();
+        if (typeof body.detail === "string") msg = body.detail;
+        else if (body.detail?.message) msg = body.detail.message;
+      } catch {
+        // fallback message
+      }
+      throw new Error(msg);
+    }
+    const data = await res.json();
+    setAuthSession(data.token, data.user);
+    syncAuthHeaderChrome();
+    const target = pendingRedirectHash || "#/home";
+    pendingRedirectHash = null;
+    if (window.location.hash === target) {
+      await handleRoute();
+    } else {
+      window.location.hash = target;
+    }
+  } catch (err) {
+    if (errBanner) {
+      errBanner.textContent = err.message;
+      errBanner.classList.remove("hidden");
+    }
+    if (btn) {
+      btn.disabled = false;
+      btn.textContent = "Sign in";
+    }
+  }
+}
+
+// ----------------------------------------------------------------------
 // Page 9: Not Found
 // ----------------------------------------------------------------------
 function renderNotFoundPage(main, rawPath) {
@@ -2416,7 +2718,7 @@ document.addEventListener("keydown", e => {
   }
 });
 
-document.addEventListener("DOMContentLoaded", () => {
+document.addEventListener("DOMContentLoaded", async () => {
   const sel = document.getElementById("personaSelector");
   if (sel) {
     const saved = sessionStorage.getItem("flowmind_persona_token");
@@ -2430,6 +2732,7 @@ document.addEventListener("DOMContentLoaded", () => {
       handleRoute();
     });
   }
-  refreshHealthBadge();
-  handleRoute();
+  await refreshHealthBadge();
+  syncAuthHeaderChrome();
+  await handleRoute();
 });
